@@ -20,6 +20,10 @@ export function formatDate(timestamp: number): string {
   }).format(date);
 }
 
+export function formatDayMonth(timestamp: number): string {
+  return new Intl.DateTimeFormat('pt-BR', { day: '2-digit', month: '2-digit' }).format(new Date(timestamp));
+}
+
 export function parseCurrencyInput(value: string): number | null {
   if (!value) {
     return null;

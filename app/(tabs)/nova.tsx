@@ -1,12 +1,15 @@
+import { Ionicons } from '@expo/vector-icons';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { ChecklistForm, type ChecklistFormValues } from '@/components/checklist/checklist-form';
+import { Button } from '@/components/ui/button';
 import { DEFAULT_CHECKLIST_COLOR } from '@/constants/checklist-colors';
 import { Colors, Layout, Shapes } from '@/constants/theme';
 import { useDatabase } from '@/contexts/database-context';
 import { useThemeMode } from '@/contexts/theme-context';
+import { useLastPurchase } from '@/hooks/use-last-purchase';
 import { useResponsiveLayout } from '@/hooks/use-responsive-layout';
 import { createChecklist } from '@/repositories/checklist-repository';
 import type { ChecklistType } from '@/types/checklist';
@@ -23,6 +26,7 @@ export default function NovaChecklistScreen(): JSX.Element {
   const palette = Colors[resolved];
   const { gutter, isNarrow } = useResponsiveLayout();
   const [saving, setSaving] = useState(false);
+  const { data: lastPurchase } = useLastPurchase();
 
   const { type: typeParam } = useLocalSearchParams<{ type?: string }>();
   const [checklistType, setChecklistType] = useState<ChecklistType>(
@@ -93,6 +97,16 @@ export default function NovaChecklistScreen(): JSX.Element {
             );
           })}
         </View>
+
+        {checklistType === 'shopping' && lastPurchase ? (
+          <Button
+            label="Repetir última compra"
+            variant="secondary"
+            icon={<Ionicons name="repeat" size={18} color={palette.text} />}
+            onPress={() => router.push('/checklist/repeat')}
+            disabled={saving}
+          />
+        ) : null}
 
         <ChecklistForm
           initialValues={initialValues}

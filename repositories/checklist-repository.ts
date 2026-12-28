@@ -1,5 +1,5 @@
 import type { Database } from '@/lib/database';
-import { listTasksByChecklist, type ListTasksOptions } from '@/repositories/item-repository';
+import { createItem, listTasksByChecklist, type ListTasksOptions } from '@/repositories/item-repository';
 import {
   computeChecklistProgressPercent,
   mapChecklistRow,
@@ -10,6 +10,7 @@ import {
   type ChecklistSummary,
   type ChecklistType,
   type ChecklistWithItems,
+  type Task,
 } from '@/types/checklist';
 
 const SUMMARY_LIST_QUERY = `
@@ -70,6 +71,35 @@ export async function createChecklist(
   );
 
   return Number(result.lastInsertRowId ?? 0);
+}
+
+export type ChecklistItemSeed = Pick<Task, 'title' | 'description' | 'priority' | 'quantity' | 'price'>;
+
+/** Cria a checklist e seus itens pendentes em uma única transação. */
+export async function createChecklistWithItems(
+  db: Database,
+  input: CreateChecklistInput,
+  items: ChecklistItemSeed[],
+): Promise<number> {
+  let checklistId = 0;
+
+  await db.withTransactionAsync(async () => {
+    checklistId = await createChecklist(db, input);
+
+    for (const [index, item] of items.entries()) {
+      await createItem(db, {
+        checklistId,
+        title: item.title,
+        description: item.description,
+        priority: item.priority,
+        quantity: item.quantity,
+        price: item.price,
+        position: index + 1,
+      });
+    }
+  });
+
+  return checklistId;
 }
 
 export async function updateChecklistTitle(
@@ -149,6 +179,20 @@ export async function getChecklistWithItems(
   const items = await listTasksByChecklist(db, checklistId, options);
 
   return { ...summary, items };
+}
+
+/** Lista de mercado mais recente com pelo menos um item comprado. */
+export async function getLastPurchase(db: Database): Promise<ChecklistWithItems | null> {
+  const row = await db.getFirstAsync<{ id: number }>(
+    `SELECT c.id AS id
+     FROM checklists c
+     WHERE c.type = 'shopping'
+       AND EXISTS (SELECT 1 FROM checklist_items i WHERE i.checklist_id = c.id AND i.done = 1)
+     ORDER BY c.created_at DESC, c.id DESC
+     LIMIT 1;`,
+  );
+
+  return row ? getChecklistWithItems(db, row.id) : null;
 }
 
 export async function getChecklist(db: Database, checklistId: number): Promise<ChecklistRecord | null> {

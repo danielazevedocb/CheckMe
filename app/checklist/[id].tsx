@@ -24,8 +24,10 @@ import { ProgressBar } from '@/components/checklist/progress-bar';
 import { QuickAddBar } from '@/components/checklist/quick-add-bar';
 import { TaskForm, type TaskFormValues } from '@/components/checklist/task-form';
 import { TaskItem } from '@/components/checklist/task-item';
+import { SuggestionChips } from '@/components/purchases/suggestion-chips';
 import { ThemedText } from '@/components/themed-text';
 import { ActionSheet } from '@/components/ui/action-sheet';
+import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
 import { FilterChips } from '@/components/ui/filter-chips';
 import { SearchBar } from '@/components/ui/search-bar';
@@ -34,12 +36,15 @@ import { Colors, Layout, Shapes } from '@/constants/theme';
 import { useDatabase } from '@/contexts/database-context';
 import { useThemeMode } from '@/contexts/theme-context';
 import { useChecklist } from '@/hooks/use-checklist';
+import { useChecklistPurchase } from '@/hooks/use-purchases';
 import { useReducedMotion } from '@/hooks/use-reduced-motion';
 import { useResponsiveLayout } from '@/hooks/use-responsive-layout';
 import { deleteChecklist, getChecklistWithItems } from '@/repositories/checklist-repository';
 import { createItem, deleteItem, restoreItem, setItemDone, updateItem } from '@/repositories/item-repository';
+import { finalizePurchase } from '@/repositories/purchase-repository';
 import { DEFAULT_TASK_PRIORITY, type ChecklistItem, type TaskPriority } from '@/types/checklist';
-import { formatCurrency } from '@/utils/format';
+import type { PurchaseSuggestion } from '@/types/purchase';
+import { formatCurrency, formatDayMonth } from '@/utils/format';
 import { buildChecklistShareText } from '@/utils/share-checklist';
 import { normalizeSearchText } from '@/utils/text';
 
@@ -53,6 +58,7 @@ const PRIORITY_FILTERS: { value: PriorityFilter; label: string }[] = [
 ];
 
 const SCROLL_TO_ADDED_DELAY_MS = 120;
+const MAX_SUGGESTIONS = 8;
 
 type TaskModalState =
   | { mode: 'create'; title: string }
@@ -121,6 +127,17 @@ export default function ChecklistDetailsScreen(): JSX.Element {
   }, [headerTitle, navigation, palette.text]);
 
   const isShoppingMode = checklist?.type === 'shopping';
+
+  const { data: purchaseData, refresh: refreshPurchase } = useChecklistPurchase(checklistId);
+  const purchase = purchaseData?.purchase ?? null;
+  const [finalizing, setFinalizing] = useState(false);
+
+  const suggestions = useMemo(() => {
+    const currentTitles = new Set(itemsOrder.map((item) => normalizeSearchText(item.title)));
+    return (purchaseData?.suggestions ?? [])
+      .filter((suggestion) => !currentTitles.has(normalizeSearchText(suggestion.title)))
+      .slice(0, MAX_SUGGESTIONS);
+  }, [itemsOrder, purchaseData?.suggestions]);
 
   const [searchInput, setSearchInput] = useState('');
   const searchTerm = normalizeSearchText(searchInput);
@@ -262,7 +279,7 @@ export default function ChecklistDetailsScreen(): JSX.Element {
     Alert.alert(`Remover "${checklist.title}"?`, 'A lista e todos os seus itens serão apagados. Esta ação não pode ser desfeita.', [
       { text: 'Cancelar', style: 'cancel' },
       {
-        text: 'Remover lista',
+        text: 'Remover',
         style: 'destructive',
         onPress: async () => {
           try {
@@ -310,6 +327,48 @@ export default function ChecklistDetailsScreen(): JSX.Element {
     },
     [addItem],
   );
+
+  const handleAddSuggestion = async ({ title, description, priority, quantity, price }: PurchaseSuggestion) => {
+    try {
+      await addItem({ title, description, priority, quantity, price });
+    } catch (err) {
+      Alert.alert('Erro', 'Não foi possível adicionar. Tente novamente.');
+      console.error(err);
+    }
+  };
+
+  const savePurchase = async () => {
+    setFinalizing(true);
+    try {
+      await finalizePurchase(db, checklistId);
+      await refreshPurchase();
+      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+    } catch (err) {
+      Alert.alert('Erro', 'Não foi possível finalizar a compra. Tente novamente.');
+      console.error(err);
+    } finally {
+      setFinalizing(false);
+    }
+  };
+
+  const handleFinalize = () => {
+    const pendingCount = itemsOrder.filter((item) => !item.completed).length;
+    if (pendingCount === 0) {
+      void savePurchase();
+      return;
+    }
+
+    Alert.alert(
+      'Finalizar compra?',
+      pendingCount === 1
+        ? '1 item não foi marcado e fica fora do histórico.'
+        : `${pendingCount} itens não foram marcados e ficam fora do histórico.`,
+      [
+        { text: 'Cancelar', style: 'cancel' },
+        { text: 'Finalizar', onPress: () => void savePurchase() },
+      ],
+    );
+  };
 
   const handleTaskSubmit = useCallback(
     async (values: TaskFormValues) => {
@@ -462,8 +521,40 @@ export default function ChecklistDetailsScreen(): JSX.Element {
         />
       ) : null}
 
+      {isShoppingMode && !purchase && !isSearching && suggestions.length > 0 ? (
+        <SuggestionChips suggestions={suggestions} onAdd={(suggestion) => void handleAddSuggestion(suggestion)} />
+      ) : null}
     </View>
   );
+
+  const renderFooter = () => {
+    if (!isShoppingMode || isSearching || !purchaseData) {
+      return null;
+    }
+    if (purchase) {
+      return (
+        <View style={styles.footer}>
+          <ThemedText style={[styles.finalizedText, { color: palette.textMuted }]}>
+            Compra finalizada em {formatDayMonth(purchase.purchasedAt)}. Mudanças na lista não alteram o histórico.
+          </ThemedText>
+          <Button label="Ver compra" variant="secondary" onPress={() => router.push(`/purchases/${purchase.id}`)} />
+        </View>
+      );
+    }
+    if (checklist.completedItems === 0) {
+      return null;
+    }
+    return (
+      <View style={styles.footer}>
+        <Button
+          label="Finalizar compra"
+          variant={checklist.completedItems === checklist.totalItems ? 'primary' : 'secondary'}
+          onPress={handleFinalize}
+          loading={finalizing}
+        />
+      </View>
+    );
+  };
 
   const renderEmpty = () => {
     if (isSearching) {
@@ -527,6 +618,7 @@ export default function ChecklistDetailsScreen(): JSX.Element {
           keyboardShouldPersistTaps="handled"
           keyboardDismissMode="on-drag"
           ListHeaderComponent={renderHeader}
+          ListFooterComponent={renderFooter}
           ListEmptyComponent={renderEmpty}
           accessibilityLabel={`Checklist ${checklist.title}`}
           showsVerticalScrollIndicator={false}
@@ -700,6 +792,13 @@ const styles = StyleSheet.create({
   },
   totalLabel: {
     fontSize: 13,
+  },
+  footer: {
+    gap: 8,
+  },
+  finalizedText: {
+    fontSize: 13,
+    lineHeight: 18,
   },
   headerAction: {
     width: 48,

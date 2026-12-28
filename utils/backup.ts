@@ -3,7 +3,7 @@ import type { ChecklistType, TaskPriority } from '@/types/checklist';
 const BACKUP_APP = 'checkme';
 
 /** Aumente ao mudar o formato e mantenha a leitura das versões anteriores. */
-export const BACKUP_VERSION = 1;
+export const BACKUP_VERSION = 2;
 
 export interface BackupItem {
   title: string;
@@ -25,18 +25,35 @@ export interface BackupChecklist {
   items: BackupItem[];
 }
 
+export type BackupPurchaseItem = Pick<BackupItem, 'title' | 'description' | 'priority' | 'quantity' | 'price'>;
+
+export interface BackupPurchase {
+  title: string;
+  color: string;
+  icon: string | null;
+  purchasedAt: number;
+  /** Posição da lista de origem em `checklists`, ou `null` se ela foi removida. */
+  checklistIndex: number | null;
+  items: BackupPurchaseItem[];
+}
+
 export interface Backup {
   app: typeof BACKUP_APP;
   version: number;
   exportedAt: number;
   checklists: BackupChecklist[];
+  /** `null` em arquivos da versão 1, anteriores ao histórico de compras. */
+  purchases: BackupPurchase[] | null;
 }
 
 /** Erro com mensagem pronta para mostrar ao usuário. */
 export class BackupFormatError extends Error {}
 
-export function createBackup(checklists: BackupChecklist[], exportedAt: number): Backup {
-  return { app: BACKUP_APP, version: BACKUP_VERSION, exportedAt, checklists };
+export function createBackup(
+  data: Pick<Backup, 'checklists' | 'purchases'>,
+  exportedAt: number,
+): Backup {
+  return { app: BACKUP_APP, version: BACKUP_VERSION, exportedAt, ...data };
 }
 
 export function serializeBackup(backup: Backup): string {
@@ -71,17 +88,43 @@ export function parseBackup(content: string): Backup {
     throw new BackupFormatError('Este backup foi criado em uma versão mais nova do CheckMe. Atualize o app e tente de novo.');
   }
 
-  return createBackup(readArray(data.checklists).map(readChecklist), readTimestamp(data.exportedAt));
+  const checklists = readArray(data.checklists).map(readChecklist);
+  const purchases =
+    data.version >= 2 ? readArray(data.purchases).map((value) => readPurchase(value, checklists.length)) : null;
+  // O banco aceita uma única compra por lista.
+  const links = (purchases ?? []).flatMap(({ checklistIndex }) => (checklistIndex === null ? [] : [checklistIndex]));
+  if (new Set(links).size !== links.length) throw corrupted();
+
+  return createBackup({ checklists, purchases }, readTimestamp(data.exportedAt));
+}
+
+function readPurchase(value: unknown, checklistCount: number): BackupPurchase {
+  if (!isRecord(value)) throw corrupted();
+  const { checklistIndex } = value;
+  const validIndex =
+    checklistIndex === null ||
+    (Number.isSafeInteger(checklistIndex) &&
+      (checklistIndex as number) >= 0 &&
+      (checklistIndex as number) < checklistCount);
+  if (!validIndex) throw corrupted();
+
+  return {
+    title: readTitle(value.title),
+    color: readColor(value.color),
+    icon: readOptionalText(value.icon),
+    purchasedAt: readTimestamp(value.purchasedAt),
+    checklistIndex: checklistIndex as number | null,
+    items: readArray(value.items).map(readItemDetails),
+  };
 }
 
 function readChecklist(value: unknown): BackupChecklist {
   if (!isRecord(value)) throw corrupted();
   if (value.type !== 'task' && value.type !== 'shopping') throw corrupted();
-  if (typeof value.color !== 'string' || !/^#[0-9a-f]{6}$/i.test(value.color)) throw corrupted();
 
   return {
     title: readTitle(value.title),
-    color: value.color,
+    color: readColor(value.color),
     icon: readOptionalText(value.icon),
     type: value.type,
     createdAt: readTimestamp(value.createdAt),
@@ -90,18 +133,26 @@ function readChecklist(value: unknown): BackupChecklist {
 }
 
 function readItem(value: unknown): BackupItem {
+  if (!isRecord(value) || typeof value.completed !== 'boolean') throw corrupted();
+
+  return {
+    ...readItemDetails(value),
+    completed: value.completed,
+    createdAt: readTimestamp(value.createdAt),
+  };
+}
+
+function readItemDetails(value: unknown): BackupPurchaseItem {
   if (!isRecord(value)) throw corrupted();
-  const { priority, completed, quantity, price } = value;
+  const { priority, quantity, price } = value;
   if (priority !== 'HIGH' && priority !== 'MEDIUM' && priority !== 'LOW') throw corrupted();
-  if (typeof completed !== 'boolean' || !isPositiveInteger(quantity)) throw corrupted();
+  if (!isPositiveInteger(quantity)) throw corrupted();
   if (price !== null && !(typeof price === 'number' && Number.isFinite(price) && price >= 0)) throw corrupted();
 
   return {
     title: readTitle(value.title),
     description: readOptionalText(value.description),
     priority,
-    completed,
-    createdAt: readTimestamp(value.createdAt),
     quantity,
     price,
   };
@@ -121,6 +172,11 @@ function isPositiveInteger(value: unknown): value is number {
 
 function readArray(value: unknown): unknown[] {
   if (!Array.isArray(value)) throw corrupted();
+  return value;
+}
+
+function readColor(value: unknown): string {
+  if (typeof value !== 'string' || !/^#[0-9a-f]{6}$/i.test(value)) throw corrupted();
   return value;
 }
 

@@ -185,7 +185,7 @@ export async function getChecklistWithItems(
 }
 
 /** Lista de mercado mais recente com pelo menos um item comprado. */
-export async function getLastPurchase(db: Database): Promise<ChecklistWithItems | null> {
+export async function getLastShoppingChecklist(db: Database): Promise<ChecklistWithItems | null> {
   const row = await db.getFirstAsync<{ id: number }>(
     `SELECT c.id AS id
      FROM checklists c

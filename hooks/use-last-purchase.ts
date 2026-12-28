@@ -1,38 +1,10 @@
-import { useCallback, useState } from 'react';
-import { useFocusEffect } from 'expo-router';
+import { useCallback } from 'react';
 
 import { useDatabase } from '@/contexts/database-context';
-import { getLastPurchase } from '@/repositories/checklist-repository';
-import type { ChecklistWithItems } from '@/types/checklist';
+import { useFocusedQuery } from '@/hooks/use-focused-query';
+import { getLastPurchase } from '@/repositories/purchase-repository';
 
-export function useLastPurchase(): {
-  data: ChecklistWithItems | null;
-  loading: boolean;
-  error: Error | null;
-  refresh: () => Promise<void>;
-} {
+export function useLastPurchase() {
   const db = useDatabase();
-  const [data, setData] = useState<ChecklistWithItems | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<Error | null>(null);
-
-  const load = useCallback(async () => {
-    try {
-      setLoading(true);
-      setData(await getLastPurchase(db));
-      setError(null);
-    } catch (err) {
-      setError(err as Error);
-    } finally {
-      setLoading(false);
-    }
-  }, [db]);
-
-  useFocusEffect(
-    useCallback(() => {
-      void load();
-    }, [load]),
-  );
-
-  return { data, loading, error, refresh: load };
+  return useFocusedQuery(useCallback(() => getLastPurchase(db), [db]));
 }

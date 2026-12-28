@@ -8,7 +8,7 @@ import { Colors } from '@/constants/theme';
 import { useDatabase } from '@/contexts/database-context';
 import { useThemeMode } from '@/contexts/theme-context';
 import { pickBackupFile, saveBackupToFolder, shareBackupFile } from '@/lib/backup-file';
-import { listChecklistsForBackup, restoreBackup, type RestoreMode } from '@/repositories/backup-repository';
+import { getBackupData, restoreBackup, type RestoreMode } from '@/repositories/backup-repository';
 import { BackupFormatError, countBackupItems, createBackup, type Backup } from '@/utils/backup';
 import { formatFullDate } from '@/utils/format';
 
@@ -16,6 +16,10 @@ type BusyAction = 'export' | 'restore';
 
 function pluralize(count: number, singular: string, plural: string): string {
   return `${count} ${count === 1 ? singular : plural}`;
+}
+
+function isEmptyBackup({ checklists, purchases }: Pick<Backup, 'checklists' | 'purchases'>): boolean {
+  return checklists.length === 0 && !purchases?.length;
 }
 
 export function BackupSection(): JSX.Element {
@@ -28,13 +32,13 @@ export function BackupSection(): JSX.Element {
   const runExport = async (destination: 'folder' | 'share') => {
     setBusy('export');
     try {
-      const checklists = await listChecklistsForBackup(db);
-      if (checklists.length === 0) {
+      const data = await getBackupData(db);
+      if (isEmptyBackup(data)) {
         Alert.alert('Nada para salvar', 'Crie uma checklist antes de fazer o backup.');
         return;
       }
 
-      const backup = createBackup(checklists, Date.now());
+      const backup = createBackup(data, Date.now());
       if (destination === 'share') {
         await shareBackupFile(backup);
       } else if (await saveBackupToFolder(backup)) {
@@ -73,7 +77,9 @@ export function BackupSection(): JSX.Element {
   const confirmReplace = (backup: Backup) => {
     Alert.alert(
       'Substituir todas as listas?',
-      'As listas atuais serão apagadas e trocadas pelas do backup. Esta ação não pode ser desfeita.',
+      backup.purchases
+        ? 'As listas e o histórico de compras atuais serão apagados e trocados pelos do backup. Esta ação não pode ser desfeita.'
+        : 'As listas atuais serão apagadas e trocadas pelas do backup. O histórico de compras não muda. Esta ação não pode ser desfeita.',
       [
         { text: 'Cancelar', style: 'cancel' },
         { text: 'Substituir', style: 'destructive', onPress: () => void runRestore(backup, 'replace') },
@@ -87,16 +93,19 @@ export function BackupSection(): JSX.Element {
       const backup = await pickBackupFile();
       if (!backup) return;
 
-      if (backup.checklists.length === 0) {
-        Alert.alert('Backup vazio', 'Este arquivo não tem nenhuma lista.');
+      if (isEmptyBackup(backup)) {
+        Alert.alert('Backup vazio', 'Este arquivo não tem listas nem compras.');
         return;
       }
 
       const lists = pluralize(backup.checklists.length, 'lista', 'listas');
       const items = pluralize(countBackupItems(backup), 'item', 'itens');
+      const purchases = backup.purchases?.length
+        ? ` Inclui ${pluralize(backup.purchases.length, 'compra', 'compras')} no histórico.`
+        : '';
       Alert.alert(
         'Restaurar backup',
-        `Backup de ${formatFullDate(backup.exportedAt)}, com ${lists} e ${items}. O que fazer com as listas atuais?`,
+        `Backup de ${formatFullDate(backup.exportedAt)}, com ${lists} e ${items}.${purchases} O que fazer com as listas atuais?`,
         [
           { text: 'Cancelar', style: 'cancel' },
           { text: 'Substituir', style: 'destructive', onPress: () => confirmReplace(backup) },
@@ -119,7 +128,7 @@ export function BackupSection(): JSX.Element {
     <View style={styles.container}>
       <ThemedText type="subtitle">Backup</ThemedText>
       <ThemedText style={{ color: palette.textMuted }}>
-        Suas listas ficam só neste aparelho. Salve uma cópia para não perdê-las. O arquivo não é protegido por senha.
+        Suas listas e compras ficam só neste aparelho. Salve uma cópia para não perdê-las. O arquivo não é protegido por senha.
       </ThemedText>
       <Button label="Fazer backup" onPress={handleExport} loading={busy === 'export'} disabled={busy !== null} />
       <Button

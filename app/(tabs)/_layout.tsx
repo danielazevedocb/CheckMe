@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Tabs, useRouter } from 'expo-router';
-import { Pressable, StyleSheet } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Colors } from '@/constants/theme';
@@ -44,13 +44,22 @@ export default function TabLayout() {
           title: 'Checklists',
           tabBarIcon: ({ color, size }) => <Ionicons name="list" color={color} size={size} />,
           headerRight: () => (
-            <Pressable
-              onPress={() => router.push('/config')}
-              accessibilityRole="button"
-              accessibilityLabel="Abrir configurações"
-              style={styles.headerAction}>
-              <Ionicons name="settings-outline" size={22} color={palette.text} />
-            </Pressable>
+            <View style={styles.headerActions}>
+              <Pressable
+                onPress={() => router.push('/purchases')}
+                accessibilityRole="button"
+                accessibilityLabel="Abrir histórico de compras"
+                style={styles.headerAction}>
+                <Ionicons name="receipt-outline" size={22} color={palette.text} />
+              </Pressable>
+              <Pressable
+                onPress={() => router.push('/config')}
+                accessibilityRole="button"
+                accessibilityLabel="Abrir configurações"
+                style={styles.headerAction}>
+                <Ionicons name="settings-outline" size={22} color={palette.text} />
+              </Pressable>
+            </View>
           ),
         }}
       />
@@ -73,6 +82,9 @@ const styles = StyleSheet.create({
     fontSize: 12,
     lineHeight: TAB_LABEL_LINE_HEIGHT,
     fontWeight: '600',
+  },
+  headerActions: {
+    flexDirection: 'row',
   },
   headerAction: {
     width: 48,

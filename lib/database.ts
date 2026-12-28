@@ -4,7 +4,30 @@ import { Platform } from 'react-native';
 const DB_NAME = 'checkme.db';
 
 /** Increment when appending new versioned migrations below. */
-export const DATABASE_SCHEMA_VERSION = 6;
+export const DATABASE_SCHEMA_VERSION = 7;
+
+/** Histórico de compras (v7). Guarda cópias: apagar a lista só desfaz o vínculo. */
+const PURCHASE_TABLES = [
+  `CREATE TABLE IF NOT EXISTS purchases (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    checklist_id INTEGER NULL UNIQUE REFERENCES checklists(id) ON DELETE SET NULL,
+    title TEXT NOT NULL,
+    color TEXT NOT NULL,
+    icon TEXT NULL,
+    purchased_at INTEGER NOT NULL
+  );`,
+  `CREATE TABLE IF NOT EXISTS purchase_items (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    purchase_id INTEGER NOT NULL REFERENCES purchases(id) ON DELETE CASCADE,
+    name TEXT NOT NULL,
+    position INTEGER NOT NULL DEFAULT 0,
+    priority TEXT NOT NULL DEFAULT 'MEDIUM',
+    description TEXT NULL,
+    quantity INTEGER NOT NULL DEFAULT 1,
+    price REAL NULL
+  );`,
+  `CREATE INDEX IF NOT EXISTS idx_purchase_items_purchase_id ON purchase_items(purchase_id);`,
+];
 
 const MIGRATIONS = [
   `CREATE TABLE IF NOT EXISTS checklists (
@@ -28,6 +51,7 @@ const MIGRATIONS = [
     price REAL NULL
   );`,
   `CREATE INDEX IF NOT EXISTS idx_checklist_items_checklist_id ON checklist_items(checklist_id);`,
+  ...PURCHASE_TABLES,
 ];
 
 export type Database = SQLite.SQLiteDatabase;
@@ -125,6 +149,13 @@ async function runVersionedMigrations(db: Database): Promise<void> {
     await ensureColumn(db, 'checklist_items', 'quantity', 'INTEGER NOT NULL DEFAULT 1');
     await ensureColumn(db, 'checklist_items', 'price', 'REAL NULL');
     await setUserVersion(db, 6);
+  }
+
+  if (version < 7) {
+    for (const statement of PURCHASE_TABLES) {
+      await db.execAsync(statement);
+    }
+    await setUserVersion(db, 7);
   }
 }
 
@@ -270,6 +301,8 @@ export async function resetDatabase(): Promise<void> {
   await db.withTransactionAsync(async () => {
     await db.execAsync('DROP TABLE IF EXISTS planner_items;');
     await db.execAsync('DROP TABLE IF EXISTS daily_planners;');
+    await db.execAsync('DROP TABLE IF EXISTS purchase_items;');
+    await db.execAsync('DROP TABLE IF EXISTS purchases;');
     await db.execAsync('DROP TABLE IF EXISTS checklist_items;');
     await db.execAsync('DROP TABLE IF EXISTS checklists;');
     await db.execAsync('PRAGMA user_version = 0;');

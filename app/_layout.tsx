@@ -29,6 +29,8 @@ function ThemedStack() {
       <Stack.Screen name="checklist/[id]" options={{ title: 'Checklist' }} />
       <Stack.Screen name="checklist/repeat" options={{ title: 'Repetir compra' }} />
       <Stack.Screen name="checklist/edit/[id]" options={{ title: 'Editar checklist' }} />
+      <Stack.Screen name="purchases/index" options={{ title: 'Compras' }} />
+      <Stack.Screen name="purchases/[id]" options={{ title: 'Compra' }} />
       <Stack.Screen name="config" options={{ title: 'Configurações' }} />
     </Stack>
   );

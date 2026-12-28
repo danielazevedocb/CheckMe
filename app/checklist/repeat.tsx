@@ -4,7 +4,6 @@ import { ActivityIndicator, Alert, KeyboardAvoidingView, Platform, StyleSheet, V
 
 import { RepeatPurchaseForm, type RepeatPurchaseValues } from '@/components/checklist/repeat-purchase-form';
 import { EmptyState } from '@/components/ui/empty-state';
-import { DEFAULT_CHECKLIST_COLOR } from '@/constants/checklist-colors';
 import { Colors } from '@/constants/theme';
 import { useDatabase } from '@/contexts/database-context';
 import { useThemeMode } from '@/contexts/theme-context';
@@ -28,7 +27,7 @@ export default function RepeatPurchaseScreen(): JSX.Element {
         db,
         {
           title,
-          color: purchase.color ?? DEFAULT_CHECKLIST_COLOR,
+          color: purchase.color,
           icon: purchase.icon,
           type: 'shopping',
         },
@@ -60,7 +59,7 @@ export default function RepeatPurchaseScreen(): JSX.Element {
           description={
             error
               ? 'Não foi possível abrir a última compra.'
-              : 'Marque os itens comprados em uma lista de mercado para poder repeti-la.'
+              : 'Finalize uma compra em uma lista de mercado para poder repeti-la.'
           }
           actionLabel={error ? 'Tentar de novo' : 'Voltar'}
           onPressAction={error ? refresh : () => router.back()}

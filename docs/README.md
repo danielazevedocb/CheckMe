@@ -10,7 +10,7 @@ Melhorias planejadas para o CheckMe, na ordem de execução. Cada fase é entreg
 | 4 | [Compartilhar a lista](fase-04-compartilhar-lista.md) | Concluída |
 | 5 | [Desfazer exclusão](fase-05-desfazer-exclusao.md) | Concluída |
 | 6 | [Testes automatizados](fase-06-testes-automatizados.md) | Concluída |
-| 7 | [Histórico de compras](fase-07-historico-de-compras.md) | Pendente |
+| 7 | [Histórico de compras](fase-07-historico-de-compras.md) | Concluída |
 
 Os testes vêm antes do histórico porque ele altera o banco, e um erro de migration pode apagar dados do usuário.
 

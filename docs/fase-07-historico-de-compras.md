@@ -17,6 +17,10 @@ O app não registra quando uma compra foi feita. "Repetir última compra" usa a 
 - Sugestões só aparecem com pelo menos três compras do mesmo item.
 - "Repetir última compra" passa a usar o histórico e mantém a regra atual para quem ainda não tem histórico.
 
+- Cada lista gera uma única compra, garantida pelo banco. Removê-la do histórico permite finalizar a lista de novo.
+- Só os itens marcados entram no histórico. Itens sem preço aparecem, mas não somam no total.
+- Restaurar o mesmo backup duas vezes não duplica compras. Um backup anterior ao histórico não apaga as compras do aparelho.
+
 ## Execução
 
 1. Schema v7: tabelas `purchases` e `purchase_items`, sem alterar as existentes.
@@ -33,7 +37,7 @@ O app não registra quando uma compra foi feita. "Repetir última compra" usa a 
 
 ## Critérios de pronto
 
-- [ ] Upgrade da v6 preserva todos os dados.
-- [ ] Finalizar uma compra a registra uma única vez.
-- [ ] Gasto mensal confere com a soma das compras.
-- [ ] Backup antigo continua sendo restaurado.
+- [x] Upgrade da v6 preserva todos os dados.
+- [x] Finalizar uma compra a registra uma única vez.
+- [x] Gasto mensal confere com a soma das compras.
+- [x] Backup antigo continua sendo restaurado.

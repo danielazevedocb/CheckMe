@@ -9,16 +9,16 @@ import { TextField } from '@/components/ui/text-field';
 import { Colors, Layout } from '@/constants/theme';
 import { useThemeMode } from '@/contexts/theme-context';
 import { useResponsiveLayout } from '@/hooks/use-responsive-layout';
-import type { ChecklistItem, ChecklistWithItems } from '@/types/checklist';
+import type { RepeatableItem, RepeatablePurchase } from '@/types/purchase';
 import { formatCurrency, formatDayMonth } from '@/utils/format';
 
 export interface RepeatPurchaseValues {
   title: string;
-  items: ChecklistItem[];
+  items: RepeatableItem[];
 }
 
 interface RepeatPurchaseFormProps {
-  purchase: ChecklistWithItems;
+  purchase: RepeatablePurchase;
   onSubmit: (values: RepeatPurchaseValues) => void | Promise<void>;
   loading?: boolean;
 }
@@ -87,7 +87,7 @@ export function RepeatPurchaseForm({
   };
 
   const renderItem = useCallback(
-    ({ item }: ListRenderItemInfo<ChecklistItem>) => (
+    ({ item }: ListRenderItemInfo<RepeatableItem>) => (
       <PurchaseItemRow
         itemId={item.id}
         title={item.title}
@@ -127,7 +127,8 @@ export function RepeatPurchaseForm({
               editable={!loading}
             />
             <ThemedText style={{ color: palette.textMuted }}>
-              {`Itens de "${purchase.title}". Os não comprados vêm desmarcados.`}
+              {`Itens de "${purchase.title}".`}
+              {purchase.items.some((item) => !item.completed) ? ' Os não comprados vêm desmarcados.' : ''}
             </ThemedText>
           </View>
         }

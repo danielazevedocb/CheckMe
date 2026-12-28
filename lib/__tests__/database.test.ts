@@ -138,4 +138,22 @@ describe('migrateDatabase', () => {
       expect(raw.prepare('SELECT id FROM checklist_items;').all()).toEqual([{ id: 9 }]);
     });
   });
+
+  it('mantém todas as colunas de uma v6 em uso', async () => {
+    const { db, raw } = createTestDatabase();
+    raw.exec(PUBLISHED_SCHEMAS.v6);
+    raw.exec(`
+      INSERT INTO checklists VALUES (3, 'Feira', 1000, '#16A34A', '🛒', 'shopping');
+      INSERT INTO checklist_items VALUES (5, 3, 'Arroz', 2, 1, 'HIGH', 'Tipo 1', 1500, 4, 25.9);
+    `);
+    const read = () => [
+      raw.prepare('SELECT * FROM checklists;').all(),
+      raw.prepare('SELECT * FROM checklist_items;').all(),
+    ];
+    const before = read();
+    await migrateDatabase(db);
+
+    expect(read()).toEqual(before);
+    expect(raw.prepare('SELECT COUNT(*) AS total FROM purchases;').get()).toEqual({ total: 0 });
+  });
 });

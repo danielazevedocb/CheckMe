@@ -10,15 +10,31 @@ const item = {
   price: 25,
 };
 const checklist = { title: 'Mercado', color: '#2563EB', icon: null, type: 'shopping' as const, createdAt: 1, items: [item] };
+const { completed: _completed, createdAt: _createdAt, ...purchaseItem } = item;
+const purchase = {
+  title: 'Mercado',
+  color: '#2563EB',
+  icon: null,
+  purchasedAt: 5,
+  checklistIndex: 0,
+  items: [purchaseItem],
+};
 
 const withChecklist = (changes: object) =>
-  JSON.stringify({ ...createBackup([checklist], 10), checklists: [{ ...checklist, ...changes }] });
+  JSON.stringify({ ...createBackup({ checklists: [checklist], purchases: [purchase] }, 10), checklists: [{ ...checklist, ...changes }] });
+const withPurchases = (purchases: unknown) =>
+  JSON.stringify({ ...createBackup({ checklists: [checklist], purchases: [] }, 10), purchases });
 const withItem = (changes: object) => withChecklist({ items: [{ ...item, ...changes }] });
 
 describe('parseBackup', () => {
   it('lê o que o app escreve', () => {
-    const backup = createBackup([checklist], 10);
+    const backup = createBackup({ checklists: [checklist], purchases: [purchase] }, 10);
     expect(parseBackup(serializeBackup(backup))).toEqual(backup);
+  });
+
+  it('lê a versão 1, anterior ao histórico de compras', () => {
+    const content = JSON.stringify({ app: 'checkme', version: 1, exportedAt: 10, checklists: [checklist] });
+    expect(parseBackup(content)).toMatchObject({ checklists: [checklist], purchases: null });
   });
 
   it.each([
@@ -30,7 +46,7 @@ describe('parseBackup', () => {
   });
 
   it('pede para atualizar o app quando o formato é mais novo', () => {
-    const content = JSON.stringify({ ...createBackup([], 10), version: BACKUP_VERSION + 1 });
+    const content = JSON.stringify({ ...createBackup({ checklists: [], purchases: [] }, 10), version: BACKUP_VERSION + 1 });
     expect(() => parseBackup(content)).toThrow('Atualize o app');
   });
 
@@ -43,6 +59,9 @@ describe('parseBackup', () => {
     ['cor inválida', withChecklist({ color: 'red' })],
     ['tipo desconhecido', withChecklist({ type: 'planner' })],
     ['itens ausentes', withChecklist({ items: undefined })],
+    ['histórico ausente na versão 2', withPurchases(undefined)],
+    ['compra ligada a uma lista inexistente', withPurchases([{ ...purchase, checklistIndex: 1 }])],
+    ['duas compras da mesma lista', withPurchases([purchase, { ...purchase, purchasedAt: 6 }])],
   ])('recusa %s', (_name, content) => {
     expect(() => parseBackup(content)).toThrow(BackupFormatError);
   });
@@ -50,5 +69,5 @@ describe('parseBackup', () => {
 
 it('usa a data local no nome do arquivo', () => {
   const lateNight = new Date(2026, 0, 5, 23, 30).getTime();
-  expect(getBackupFileName(createBackup([], lateNight))).toBe('checkme-backup-2026-01-05.json');
+  expect(getBackupFileName(createBackup({ checklists: [], purchases: [] }, lateNight))).toBe('checkme-backup-2026-01-05.json');
 });

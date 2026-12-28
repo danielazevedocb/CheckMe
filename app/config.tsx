@@ -25,7 +25,7 @@ export default function ConfigScreen(): JSX.Element {
   const handleResetDatabase = () => {
     Alert.alert(
       'Apagar todas as listas?',
-      'Todas as listas e itens deste aparelho serão apagados. Esta ação não pode ser desfeita.',
+      'As listas e o histórico de compras deste aparelho serão apagados. Esta ação não pode ser desfeita.',
       [
         { text: 'Cancelar', style: 'cancel' },
         {
@@ -88,7 +88,7 @@ export default function ConfigScreen(): JSX.Element {
       <View style={styles.dangerZone}>
         <ThemedText type="subtitle">Apagar dados</ThemedText>
         <ThemedText style={{ color: palette.textMuted, fontSize: 13 }}>
-          Faça um backup antes. Não é possível recuperar as listas apagadas.
+          Faça um backup antes. Não é possível recuperar as listas e o histórico de compras.
         </ThemedText>
         <Button label="Apagar todas as listas" variant="danger" onPress={handleResetDatabase} />
       </View>

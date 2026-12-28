@@ -10,12 +10,12 @@ App mobile offline-first para gerenciar várias checklists, em português do Bra
 
 - Stack: Expo SDK 56, React Native 0.85, React 19.2, Expo Router com typed routes, TypeScript strict, expo-sqlite, Reanimated 4. Gerenciador de pacotes: npm.
 - Tipos de checklist (`ChecklistType`): `task` ("Dia a dia"), com prioridade por tarefa, e `shopping` ("Mercado"), com quantidade, preço e total estimado/concluído.
-- Produto e princípios de UX: PRODUCT.md. Base visual e componentes: DESIGN.md. Melhorias planejadas por fase: docs/README.md. PRD.md e TASKS.md descrevem a v2.0 e não cobrem o schema v6 nem o modo mercado; em divergência, o código prevalece.
+- Produto e princípios de UX: PRODUCT.md. Base visual e componentes: DESIGN.md. Melhorias planejadas por fase: docs/README.md. PRD.md e TASKS.md descrevem a v2.0 e não cobrem o schema atual nem o modo mercado; em divergência, o código prevalece.
 
 ### Arquitetura
 
-- `app/`: rotas. Home em `(tabs)/index.tsx`, criação em `(tabs)/nova.tsx` (aceita `?type=shopping`), detalhe em `checklist/[id].tsx`, edição em `checklist/edit/[id].tsx`, configurações em `config.tsx`.
-- `components/ui/`: primitivos (Button, TextField, SearchBar, EmptyState, FloatingActionButton, Skeleton). `components/checklist/`: componentes de domínio. Reuse antes de criar; Button já tem as variantes `primary`, `secondary`, `ghost` e `danger`.
+- `app/`: rotas. Home em `(tabs)/index.tsx`, criação em `(tabs)/nova.tsx` (aceita `?type=shopping`), detalhe em `checklist/[id].tsx`, edição em `checklist/edit/[id].tsx`, histórico de compras em `purchases/`, configurações em `config.tsx`.
+- `components/ui/`: primitivos (Button, TextField, SearchBar, EmptyState, FloatingActionButton, Skeleton). `components/checklist/` e `components/purchases/`: componentes de domínio. Reuse antes de criar; Button já tem as variantes `primary`, `secondary`, `ghost` e `danger`.
 - `hooks/`: leitura de dados (`useChecklists`, `useChecklist`), retornando `{ data, loading, error, refresh }` e recarregando no foco da tela.
 - `repositories/`: todo o SQL de leitura e escrita. Telas chamam os repositories com o banco de `useDatabase()` e depois `refresh()`; nunca escreva SQL em telas ou componentes.
 - `lib/database.ts`: abertura, schema, migrations e reset do banco.
@@ -24,10 +24,14 @@ App mobile offline-first para gerenciar várias checklists, em português do Bra
 
 ### Banco de dados
 
-Schema na versão 6 (`DATABASE_SCHEMA_VERSION`), com `PRAGMA foreign_keys = ON`:
+Schema na versão 7 (`DATABASE_SCHEMA_VERSION`), com `PRAGMA foreign_keys = ON`:
 
 - `checklists`: id, title, created_at, color, icon, type
 - `checklist_items`: id, checklist_id, name, position, done, priority, description, created_at, quantity, price
+- `purchases`: id, checklist_id (único, vira nulo ao remover a lista), title, color, icon, purchased_at
+- `purchase_items`: id, purchase_id, name, position, priority, description, quantity, price
+
+O histórico guarda cópias: editar ou remover a lista não muda compras passadas. Ao mudar os dados salvos, atualize também o backup em `utils/backup.ts` (`BACKUP_VERSION`), mantendo a leitura das versões anteriores.
 
 No domínio, `name` vira `title` e `done` vira `completed`. Use `Task` em código novo; `ChecklistItem` e os campos marcados `@deprecated` existem por compatibilidade.
 

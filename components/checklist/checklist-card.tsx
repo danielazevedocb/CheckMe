@@ -89,8 +89,9 @@ const styles = StyleSheet.create({
   container: {
     borderRadius: Shapes.medium,
     borderWidth: 1,
-    padding: 16,
-    gap: 16,
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    gap: 4,
   },
   header: {
     flexDirection: 'row',

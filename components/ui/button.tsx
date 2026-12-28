@@ -99,6 +99,7 @@ const styles = StyleSheet.create({
     minHeight: 48,
     borderRadius: Shapes.full,
     paddingHorizontal: 24,
+    paddingVertical: 8,
     gap: 8,
     flexDirection: 'row',
     alignItems: 'center',
@@ -106,6 +107,8 @@ const styles = StyleSheet.create({
     borderWidth: StyleSheet.hairlineWidth,
   },
   label: {
+    flexShrink: 1,
+    textAlign: 'center',
     fontSize: 14,
     lineHeight: 20,
     fontWeight: '700',

@@ -127,7 +127,7 @@ export function RepeatPurchaseForm({
               editable={!loading}
             />
             <ThemedText style={{ color: palette.textMuted }}>
-              {`Itens de "${purchase.title}". Os que não foram comprados começam desmarcados.`}
+              {`Itens de "${purchase.title}". Os não comprados vêm desmarcados.`}
             </ThemedText>
           </View>
         }

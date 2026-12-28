@@ -19,8 +19,8 @@ function ChecklistCardSkeletonComponent(): JSX.Element {
       </View>
 
       <View style={styles.progress}>
-        <Skeleton animated={animated} height={14} borderRadius={6} style={styles.progressMeta} />
-        <Skeleton animated={animated} height={6} borderRadius={3} />
+        <Skeleton animated={animated} height={6} borderRadius={3} style={styles.title} />
+        <Skeleton animated={animated} width={56} height={14} borderRadius={6} />
       </View>
     </View>
   );
@@ -32,8 +32,9 @@ const styles = StyleSheet.create({
   container: {
     borderRadius: 16,
     borderWidth: StyleSheet.hairlineWidth,
-    padding: 16,
-    gap: 16,
+    paddingHorizontal: 16,
+    paddingVertical: 14,
+    gap: 10,
   },
   header: {
     flexDirection: 'row',
@@ -45,10 +46,8 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   progress: {
+    flexDirection: 'row',
+    alignItems: 'center',
     gap: 8,
-  },
-  progressMeta: {
-    width: '40%',
-    alignSelf: 'flex-end',
   },
 });

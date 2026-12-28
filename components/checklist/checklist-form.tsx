@@ -60,7 +60,6 @@ export function ChecklistForm({
         placeholder="Ex: Estudos, Trabalho, Compras"
         errorMessage={titleError}
         editable={!loading}
-        autoFocus
       />
 
       <View style={styles.section}>

@@ -5,6 +5,7 @@ import 'react-native-reanimated';
 import { Colors } from '@/constants/theme';
 import { DatabaseProvider } from '@/contexts/database-context';
 import { ThemeProvider, useThemeMode } from '@/contexts/theme-context';
+import { useResponsiveLayout } from '@/hooks/use-responsive-layout';
 
 export const unstable_settings = {
   anchor: '(tabs)',
@@ -13,12 +14,13 @@ export const unstable_settings = {
 function ThemedStack() {
   const { resolved } = useThemeMode();
   const palette = Colors[resolved];
+  const { headerTitleSize } = useResponsiveLayout();
 
   return (
     <Stack
       screenOptions={{
         headerStyle: { backgroundColor: palette.background },
-        headerTitleStyle: { color: palette.text },
+        headerTitleStyle: { color: palette.text, fontSize: headerTitleSize },
         headerTintColor: palette.text,
         headerShadowVisible: false,
       }}

@@ -1,5 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Alert, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ThemedText } from '@/components/themed-text';
 import { Button } from '@/components/ui/button';
@@ -18,6 +19,7 @@ export default function ConfigScreen(): JSX.Element {
   const { mode, setMode, resolved } = useThemeMode();
   const palette = Colors[resolved];
   const { gutter } = useResponsiveLayout();
+  const insets = useSafeAreaInsets();
 
   const handleResetDatabase = () => {
     Alert.alert(
@@ -45,7 +47,7 @@ export default function ConfigScreen(): JSX.Element {
   return (
     <ScrollView
       style={{ backgroundColor: palette.background }}
-      contentContainerStyle={[styles.container, { paddingHorizontal: gutter }]}
+      contentContainerStyle={[styles.container, { paddingHorizontal: gutter, paddingBottom: insets.bottom + 32 }]}
       contentInsetAdjustmentBehavior="automatic"
       accessibilityLabel="Configurações de aparência">
       <View style={styles.content}>
@@ -100,7 +102,6 @@ const styles = StyleSheet.create({
     maxWidth: Layout.maxFormWidth,
     alignSelf: 'center',
     paddingTop: 24,
-    paddingBottom: 32,
   },
   content: {
     flex: 1,

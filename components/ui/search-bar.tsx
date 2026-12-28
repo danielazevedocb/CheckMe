@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, TextInput, View } from 'react-native';
 
 import { Colors, Shapes } from '@/constants/theme';
 import { useThemeMode } from '@/contexts/theme-context';
+import { useResponsiveLayout } from '@/hooks/use-responsive-layout';
 
 interface SearchBarProps {
   value: string;
@@ -13,6 +14,7 @@ interface SearchBarProps {
 export function SearchBar({ value, placeholder = 'Buscar', onChangeText }: SearchBarProps): JSX.Element {
   const { resolved } = useThemeMode();
   const palette = Colors[resolved];
+  const { isNarrow } = useResponsiveLayout();
 
   return (
     <View style={[styles.container, { backgroundColor: palette.surfaceContainerHigh }]} accessibilityRole="search">
@@ -20,7 +22,7 @@ export function SearchBar({ value, placeholder = 'Buscar', onChangeText }: Searc
       <TextInput
         style={[styles.input, { color: palette.text }]}
         accessibilityLabel={placeholder}
-        placeholder={placeholder}
+        placeholder={isNarrow ? 'Buscar' : placeholder}
         placeholderTextColor={palette.textMuted}
         value={value}
         onChangeText={onChangeText}

@@ -86,9 +86,13 @@ export default function ChecklistDetailsScreen(): JSX.Element {
     itemsOrderRef.current = itemsOrder;
   }, [itemsOrder]);
 
+  const headerTitle = checklist
+    ? [checklist.icon, checklist.title].filter(Boolean).join(' ')
+    : 'Checklist';
+
   useEffect(() => {
     navigation.setOptions({
-      title: checklist?.title ?? 'Checklist',
+      title: headerTitle,
       headerRight: () => (
         <Pressable
           onPress={() => router.push(`/checklist/edit/${checklistId}`)}
@@ -99,7 +103,7 @@ export default function ChecklistDetailsScreen(): JSX.Element {
         </Pressable>
       ),
     });
-  }, [checklist?.title, checklistId, navigation, router]);
+  }, [checklistId, headerTitle, navigation, router]);
 
   const isShoppingMode = checklist?.type === 'shopping';
 
@@ -243,6 +247,24 @@ export default function ChecklistDetailsScreen(): JSX.Element {
     }
   }, []);
 
+  const openItemMenu = useCallback(
+    (itemId: number) => {
+      const item = itemsOrderRef.current.find((entry) => entry.id === itemId);
+      if (!item) return;
+
+      Alert.alert(
+        item.title,
+        undefined,
+        [
+          { text: 'Cancelar', style: 'cancel' },
+          { text: 'Remover', style: 'destructive', onPress: () => handleDeleteItem(itemId) },
+          { text: 'Editar', onPress: () => openEditItem(itemId) },
+        ],
+        { cancelable: true },
+      );
+    },
+    [handleDeleteItem, openEditItem],
+  );
 
   const handleTaskSubmit = useCallback(
     async (values: TaskFormValues) => {
@@ -290,8 +312,7 @@ export default function ChecklistDetailsScreen(): JSX.Element {
         item={item}
         accentColor={accentColor}
         onToggle={handleToggleItem}
-        onEdit={openEditItem}
-        onDelete={handleDeleteItem}
+        onOpenMenu={openItemMenu}
         onSwipeDelete={handleSwipeDeleteItem}
         swipeEnabled
         onSwipeableWillOpen={closeOtherSwipeables}
@@ -302,12 +323,11 @@ export default function ChecklistDetailsScreen(): JSX.Element {
     [
       accentColor,
       closeOtherSwipeables,
-      handleDeleteItem,
       handleSwipeDeleteItem,
       handleSwipeableRef,
       handleToggleItem,
       isShoppingMode,
-      openEditItem,
+      openItemMenu,
     ],
   );
 
@@ -348,62 +368,44 @@ export default function ChecklistDetailsScreen(): JSX.Element {
   const renderHeader = () => (
     <View style={styles.header}>
       {!isSearching ? (
-        <>
-          <View style={styles.titleRow}>
-            {checklist.icon ? (
-              <Text style={styles.checklistIcon} accessibilityElementsHidden importantForAccessibility="no">
-                {checklist.icon}
-              </Text>
-            ) : null}
-            <ThemedText type="title" style={styles.checklistTitle} numberOfLines={2}>
-              {checklist.title}
-            </ThemedText>
-          </View>
-
-          <View
-            style={[styles.progressCard, { backgroundColor: palette.surface, borderColor: palette.border }]}
-            accessibilityRole="summary">
-            <ProgressBar
-              label="Progresso"
-              completed={checklist.completedItems}
-              total={checklist.totalItems}
-              showPercent
-            />
-            {isShoppingMode ? (() => {
-              const grandTotal = itemsOrder.reduce((sum, item) => {
-                const qty = item.quantity ?? 1;
-                const p = item.price ?? null;
-                return p != null ? sum + qty * p : sum;
-              }, 0);
-              const completedTotal = itemsOrder.reduce((sum, item) => {
-                if (!item.completed) return sum;
-                const qty = item.quantity ?? 1;
-                const p = item.price ?? null;
-                return p != null ? sum + qty * p : sum;
-              }, 0);
-              return (
-                <>
-                  {grandTotal > 0 ? (
-                    <View style={styles.totalRow}>
-                      <ThemedText style={[styles.totalLabel, { color: palette.textMuted }]}>Total estimado</ThemedText>
-                      <ThemedText type="defaultSemiBold" style={{ color: palette.text }}>
-                        {formatCurrency(grandTotal)}
-                      </ThemedText>
-                    </View>
-                  ) : null}
-                  {completedTotal > 0 ? (
-                    <View style={styles.totalRow}>
-                      <ThemedText style={[styles.totalLabel, { color: palette.textMuted }]}>Total concluído</ThemedText>
-                      <ThemedText type="defaultSemiBold" style={{ color: palette.success }}>
-                        {formatCurrency(completedTotal)}
-                      </ThemedText>
-                    </View>
-                  ) : null}
-                </>
-              );
-            })() : null}
-          </View>
-        </>
+        <View
+          style={[styles.progressCard, { backgroundColor: palette.surface, borderColor: palette.border }]}
+          accessibilityRole="summary">
+          <ProgressBar completed={checklist.completedItems} total={checklist.totalItems} showPercent />
+          {isShoppingMode ? (() => {
+            const grandTotal = itemsOrder.reduce((sum, item) => {
+              const qty = item.quantity ?? 1;
+              const p = item.price ?? null;
+              return p != null ? sum + qty * p : sum;
+            }, 0);
+            const completedTotal = itemsOrder.reduce((sum, item) => {
+              if (!item.completed) return sum;
+              const qty = item.quantity ?? 1;
+              const p = item.price ?? null;
+              return p != null ? sum + qty * p : sum;
+            }, 0);
+            return (
+              <View style={styles.totals}>
+                {grandTotal > 0 ? (
+                  <View style={styles.totalRow}>
+                    <ThemedText style={[styles.totalLabel, { color: palette.textMuted }]}>Estimado</ThemedText>
+                    <ThemedText type="defaultSemiBold" style={{ color: palette.text }}>
+                      {formatCurrency(grandTotal)}
+                    </ThemedText>
+                  </View>
+                ) : null}
+                {completedTotal > 0 ? (
+                  <View style={styles.totalRow}>
+                    <ThemedText style={[styles.totalLabel, { color: palette.textMuted }]}>Concluído</ThemedText>
+                    <ThemedText type="defaultSemiBold" style={{ color: palette.success }}>
+                      {formatCurrency(completedTotal)}
+                    </ThemedText>
+                  </View>
+                ) : null}
+              </View>
+            );
+          })() : null}
+        </View>
       ) : null}
 
       {!isShoppingMode ? (
@@ -605,8 +607,8 @@ const styles = StyleSheet.create({
   listContent: {
     width: '100%',
     alignSelf: 'center',
-    paddingTop: 16,
-    gap: 16,
+    paddingTop: 12,
+    gap: 12,
     flexGrow: 1,
   },
   centered: {
@@ -615,29 +617,25 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   header: {
-    gap: 16,
-  },
-  titleRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-  },
-  checklistIcon: {
-    fontSize: 28,
-  },
-  checklistTitle: {
-    flex: 1,
+    gap: 12,
   },
   progressCard: {
     borderRadius: Shapes.medium,
     borderWidth: StyleSheet.hairlineWidth,
-    padding: 16,
-    gap: 12,
+    paddingHorizontal: 16,
+    paddingVertical: 8,
+    gap: 4,
+  },
+  totals: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'space-between',
+    columnGap: 16,
   },
   totalRow: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
     alignItems: 'center',
+    gap: 8,
   },
   totalLabel: {
     fontSize: 13,

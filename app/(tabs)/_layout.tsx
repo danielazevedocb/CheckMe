@@ -1,24 +1,34 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Tabs, useRouter } from 'expo-router';
 import { Pressable, StyleSheet } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Colors } from '@/constants/theme';
 import { useThemeMode } from '@/contexts/theme-context';
+import { useResponsiveLayout } from '@/hooks/use-responsive-layout';
+
+/** Ícone e espaçamentos da aba; a altura do rótulo acompanha a fonte do sistema. */
+const TAB_BAR_BASE_HEIGHT = 48;
+const TAB_LABEL_LINE_HEIGHT = 16;
 
 export default function TabLayout() {
   const { resolved } = useThemeMode();
   const router = useRouter();
   const palette = Colors[resolved];
+  const insets = useSafeAreaInsets();
+  const { fontScale, headerTitleSize } = useResponsiveLayout();
 
   return (
     <Tabs
       screenOptions={{
         headerStyle: { backgroundColor: palette.background },
-        headerTitleStyle: { color: palette.text },
+        headerTitleStyle: { color: palette.text, fontSize: headerTitleSize },
         headerTintColor: palette.text,
         tabBarActiveTintColor: palette.tabIconSelected,
         tabBarInactiveTintColor: palette.tabIconDefault,
+        tabBarHideOnKeyboard: true,
         tabBarStyle: {
+          height: TAB_BAR_BASE_HEIGHT + TAB_LABEL_LINE_HEIGHT * fontScale + insets.bottom,
           backgroundColor: palette.surfaceContainer,
           borderTopWidth: 0,
           elevation: 0,
@@ -57,12 +67,11 @@ export default function TabLayout() {
 
 const styles = StyleSheet.create({
   tabItem: {
-    minHeight: 56,
     paddingVertical: 4,
   },
   tabLabel: {
     fontSize: 12,
-    lineHeight: 16,
+    lineHeight: TAB_LABEL_LINE_HEIGHT,
     fontWeight: '600',
   },
   headerAction: {

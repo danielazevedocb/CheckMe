@@ -5,6 +5,7 @@ import {
   Modal,
   Pressable,
   RefreshControl,
+  ScrollView,
   StyleSheet,
   Text,
   View,
@@ -71,7 +72,7 @@ export default function HomeScreen(): JSX.Element {
   const db = useDatabase();
   const { resolved } = useThemeMode();
   const palette = Colors[resolved];
-  const { width, gutter, contentWidth } = useResponsiveLayout();
+  const { width, gutter, contentWidth, isNarrow } = useResponsiveLayout();
   const [statusFilter, setStatusFilter] = useState<ChecklistStatus>('open');
   const [searchInput, setSearchInput] = useState('');
   const debouncedSearch = useDebouncedValue(searchInput, 300);
@@ -127,7 +128,18 @@ export default function HomeScreen(): JSX.Element {
   return (
     <View style={[styles.container, { backgroundColor: palette.background }]} accessibilityLabel="Checklists">
       <View style={[styles.headerContent, { maxWidth: contentWidth, paddingHorizontal: gutter }]}>
-        <SearchBar value={searchInput} onChangeText={setSearchInput} placeholder="Buscar listas" />
+        <View style={styles.searchRow}>
+          <View style={styles.searchField}>
+            <SearchBar value={searchInput} onChangeText={setSearchInput} placeholder="Buscar listas" />
+          </View>
+          {isNarrow ? (
+            <FloatingActionButton
+              onPress={() => setTypeModalVisible(true)}
+              accessibilityLabel="Criar nova checklist"
+              style={styles.inlineCreateButton}
+            />
+          ) : null}
+        </View>
 
         <View style={styles.filterRow} accessibilityRole="tablist">
         {HOME_FILTERS.map((filter) => {
@@ -191,11 +203,14 @@ export default function HomeScreen(): JSX.Element {
         />
       )}
 
-      <FloatingActionButton
-        onPress={() => setTypeModalVisible(true)}
-        accessibilityLabel="Criar nova checklist"
-        style={{ right: Math.max(gutter, (width - contentWidth) / 2 + gutter) }}
-      />
+      {/* Em telas estreitas ou com fonte ampliada, o botão fica ao lado da busca para não cobrir os cartões. */}
+      {!isNarrow ? (
+        <FloatingActionButton
+          onPress={() => setTypeModalVisible(true)}
+          accessibilityLabel="Criar nova checklist"
+          style={{ right: Math.max(gutter, (width - contentWidth) / 2 + gutter) }}
+        />
+      ) : null}
 
       <Modal
         transparent
@@ -203,26 +218,29 @@ export default function HomeScreen(): JSX.Element {
         animationType="slide"
         onRequestClose={() => setTypeModalVisible(false)}>
         <Pressable style={[styles.modalBackdrop, { backgroundColor: palette.overlay }]} onPress={() => setTypeModalVisible(false)}>
-          <Pressable style={[styles.typeSheet, { backgroundColor: palette.surfaceContainer, paddingBottom: Math.max(24, insets.bottom + 16) }]}>
-            <ThemedText type="subtitle" style={styles.sheetTitle}>Nova checklist</ThemedText>
-            <Pressable
-              onPress={() => goToNewChecklist('task')}
-              style={[styles.typeOption, { borderColor: palette.border }]}>
-              <Text style={styles.typeOptionIcon}>✅</Text>
-              <View style={styles.typeOptionText}>
-                <ThemedText type="defaultSemiBold">Dia a dia</ThemedText>
-                <ThemedText style={{ color: palette.textMuted, fontSize: 13 }}>Tarefas com prioridade (alta / média / baixa)</ThemedText>
-              </View>
-            </Pressable>
-            <Pressable
-              onPress={() => goToNewChecklist('shopping')}
-              style={[styles.typeOption, { borderColor: palette.border }]}>
-              <Text style={styles.typeOptionIcon}>🛒</Text>
-              <View style={styles.typeOptionText}>
-                <ThemedText type="defaultSemiBold">Lista de mercado</ThemedText>
-                <ThemedText style={{ color: palette.textMuted, fontSize: 13 }}>Itens com quantidade, preço e total automático</ThemedText>
-              </View>
-            </Pressable>
+          <Pressable style={[styles.typeSheet, { backgroundColor: palette.surfaceContainer }]}>
+            <ScrollView
+              contentContainerStyle={[styles.typeSheetContent, { paddingBottom: Math.max(24, insets.bottom + 16) }]}>
+              <ThemedText type="subtitle" style={styles.sheetTitle}>Nova checklist</ThemedText>
+              <Pressable
+                onPress={() => goToNewChecklist('task')}
+                style={[styles.typeOption, { borderColor: palette.border }]}>
+                <Text style={styles.typeOptionIcon}>✅</Text>
+                <View style={styles.typeOptionText}>
+                  <ThemedText type="defaultSemiBold">Dia a dia</ThemedText>
+                  <ThemedText style={{ color: palette.textMuted, fontSize: 13 }}>Tarefas com prioridade</ThemedText>
+                </View>
+              </Pressable>
+              <Pressable
+                onPress={() => goToNewChecklist('shopping')}
+                style={[styles.typeOption, { borderColor: palette.border }]}>
+                <Text style={styles.typeOptionIcon}>🛒</Text>
+                <View style={styles.typeOptionText}>
+                  <ThemedText type="defaultSemiBold">Lista de mercado</ThemedText>
+                  <ThemedText style={{ color: palette.textMuted, fontSize: 13 }}>Itens com quantidade, preço e total</ThemedText>
+                </View>
+              </Pressable>
+            </ScrollView>
           </Pressable>
         </Pressable>
       </Modal>
@@ -237,6 +255,19 @@ const styles = StyleSheet.create({
   headerContent: {
     width: '100%',
     alignSelf: 'center',
+  },
+  searchRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  searchField: {
+    flex: 1,
+  },
+  inlineCreateButton: {
+    position: 'relative',
+    right: 0,
+    bottom: 0,
   },
   filterRow: {
     flexDirection: 'row',
@@ -259,15 +290,14 @@ const styles = StyleSheet.create({
   listContent: {
     width: '100%',
     alignSelf: 'center',
-    paddingTop: 16,
+    paddingTop: 12,
     paddingBottom: 24,
-    gap: 16,
   },
   skeletonList: {
     width: '100%',
     alignSelf: 'center',
     flex: 1,
-    paddingTop: 16,
+    paddingTop: 12,
     gap: 8,
   },
   emptyContent: {
@@ -286,8 +316,11 @@ const styles = StyleSheet.create({
     alignSelf: 'center',
     borderTopLeftRadius: Shapes.extraLarge,
     borderTopRightRadius: Shapes.extraLarge,
+    maxHeight: '92%',
+  },
+  typeSheetContent: {
     padding: 24,
-    gap: 16,
+    gap: 12,
   },
   sheetTitle: {
     marginBottom: 4,

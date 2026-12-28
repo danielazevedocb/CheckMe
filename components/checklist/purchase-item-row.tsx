@@ -5,6 +5,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { ThemedText } from '@/components/themed-text';
 import { Colors, Shapes } from '@/constants/theme';
 import { useThemeMode } from '@/contexts/theme-context';
+import { useResponsiveLayout } from '@/hooks/use-responsive-layout';
 import { formatCurrency } from '@/utils/format';
 
 interface PurchaseItemRowProps {
@@ -30,18 +31,24 @@ function PurchaseItemRowComponent({
 }: PurchaseItemRowProps): JSX.Element {
   const { resolved } = useThemeMode();
   const palette = Colors[resolved];
+  const { isNarrow } = useResponsiveLayout();
   const decreaseDisabled = disabled || !selected || quantity <= 1;
   const increaseDisabled = disabled || !selected;
 
   return (
-    <View style={[styles.container, { backgroundColor: palette.surfaceContainer }]}>
+    <View
+      style={[
+        styles.container,
+        isNarrow && styles.containerNarrow,
+        { backgroundColor: palette.surfaceContainer },
+      ]}>
       <Pressable
         onPress={() => onToggle(itemId)}
         disabled={disabled}
         accessibilityRole="checkbox"
         accessibilityState={{ checked: selected, disabled }}
         accessibilityLabel={title}
-        style={styles.main}>
+        style={[styles.main, isNarrow && styles.mainNarrow]}>
         <Ionicons
           name={selected ? 'checkbox' : 'square-outline'}
           size={24}
@@ -99,12 +106,20 @@ const styles = StyleSheet.create({
     paddingLeft: 16,
     paddingRight: 4,
   },
+  containerNarrow: {
+    flexDirection: 'column',
+    alignItems: 'stretch',
+  },
+  mainNarrow: {
+    flex: 0,
+    paddingRight: 12,
+  },
   main: {
     flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
-    minHeight: 64,
+    minHeight: 56,
     paddingVertical: 8,
   },
   textGroup: {
@@ -117,6 +132,7 @@ const styles = StyleSheet.create({
   stepper: {
     flexDirection: 'row',
     alignItems: 'center',
+    justifyContent: 'flex-end',
   },
   stepperButton: {
     width: 48,

@@ -15,7 +15,6 @@ import { computeChecklistProgressPercent } from '@/types/checklist';
 const FILL_ANIMATION_MS = 320;
 
 interface ProgressBarBaseProps {
-  label?: string;
   showPercent?: boolean;
 }
 
@@ -41,7 +40,7 @@ function resolvePercent(props: ProgressBarProps): number {
 }
 
 function ProgressBarComponent(props: ProgressBarProps): JSX.Element {
-  const { label, showPercent = true } = props;
+  const { showPercent = true } = props;
   const { resolved } = useThemeMode();
   const palette = Colors[resolved];
   const percent = resolvePercent(props);
@@ -66,35 +65,17 @@ function ProgressBarComponent(props: ProgressBarProps): JSX.Element {
 
   return (
     <View style={styles.wrapper} accessibilityRole="progressbar" accessibilityValue={{ min: 0, max: 100, now: percent }}>
-      {label || showPercent || countLabel ? (
-        <View style={styles.labelRow}>
-          {label ? (
-            <ThemedText style={[styles.label, { color: palette.textMuted }]}>{label}</ThemedText>
-          ) : (
-            <View />
-          )}
-          <View style={styles.meta}>
-            {countLabel ? (
-              <ThemedText style={[styles.count, { color: palette.textMuted }]}>{countLabel}</ThemedText>
-            ) : null}
-            {showPercent ? (
-              <ThemedText type="defaultSemiBold" style={styles.percent}>
-                {percent}%
-              </ThemedText>
-            ) : null}
-          </View>
-        </View>
-      ) : null}
-
       <View style={[styles.track, { backgroundColor: palette.surfaceMuted }]}>
-        <Animated.View
-          style={[
-            styles.fill,
-            { backgroundColor: fillColor },
-            fillAnimatedStyle,
-          ]}
-        />
+        <Animated.View style={[styles.fill, { backgroundColor: fillColor }, fillAnimatedStyle]} />
       </View>
+      {countLabel ? (
+        <ThemedText style={[styles.count, { color: palette.textMuted }]}>{countLabel}</ThemedText>
+      ) : null}
+      {showPercent ? (
+        <ThemedText type="defaultSemiBold" style={styles.percent}>
+          {percent}%
+        </ThemedText>
+      ) : null}
     </View>
   );
 }
@@ -103,21 +84,6 @@ export const ProgressBar = memo(ProgressBarComponent);
 
 const styles = StyleSheet.create({
   wrapper: {
-    gap: 8,
-  },
-  labelRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    gap: 8,
-  },
-  label: {
-    fontSize: 12,
-    textTransform: 'uppercase',
-    letterSpacing: 0.5,
-    flex: 1,
-  },
-  meta: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
@@ -131,6 +97,7 @@ const styles = StyleSheet.create({
     textAlign: 'right',
   },
   track: {
+    flex: 1,
     height: 6,
     borderRadius: 3,
     overflow: 'hidden',

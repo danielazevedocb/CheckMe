@@ -81,18 +81,26 @@ export default function NovaChecklistScreen(): JSX.Element {
                 accessibilityLabel={opt.label}
                 style={[
                   styles.typeCard,
+                  isNarrow && styles.typeCardNarrow,
                   {
                     backgroundColor: selected ? palette.primary : palette.surface,
                     borderColor: selected ? palette.primary : palette.border,
                   },
                 ]}>
                 <Text style={styles.typeIcon}>{opt.icon}</Text>
-                <Text style={[styles.typeLabel, { color: selected ? palette.primaryForeground : palette.text }]}>
-                  {opt.label}
-                </Text>
-                <Text style={[styles.typeDesc, { color: selected ? palette.primaryForeground : palette.textMuted }]}>
-                  {opt.description}
-                </Text>
+                <View style={isNarrow ? styles.typeTextNarrow : styles.typeText}>
+                  <Text style={[styles.typeLabel, { color: selected ? palette.primaryForeground : palette.text }]}>
+                    {opt.label}
+                  </Text>
+                  <Text
+                    style={[
+                      styles.typeDesc,
+                      isNarrow && styles.typeDescNarrow,
+                      { color: selected ? palette.primaryForeground : palette.textMuted },
+                    ]}>
+                    {opt.description}
+                  </Text>
+                </View>
               </Pressable>
             );
           })}
@@ -129,7 +137,7 @@ const styles = StyleSheet.create({
     alignSelf: 'center',
     paddingTop: 16,
     paddingBottom: 48,
-    gap: 24,
+    gap: 16,
   },
   typeRow: {
     flexDirection: 'row',
@@ -140,16 +148,32 @@ const styles = StyleSheet.create({
   },
   typeCard: {
     flex: 1,
-    minHeight: 112,
+    minHeight: 88,
     borderRadius: Shapes.medium,
     borderWidth: 1,
-    paddingVertical: 16,
+    paddingVertical: 12,
     paddingHorizontal: 12,
     alignItems: 'center',
-    gap: 6,
+    gap: 4,
+  },
+  typeCardNarrow: {
+    flex: 0,
+    minHeight: 64,
+    flexDirection: 'row',
+    gap: 12,
+  },
+  typeText: {
+    alignItems: 'center',
+    gap: 4,
+  },
+  typeTextNarrow: {
+    flex: 1,
+  },
+  typeDescNarrow: {
+    textAlign: 'left',
   },
   typeIcon: {
-    fontSize: 28,
+    fontSize: 24,
   },
   typeLabel: {
     fontSize: 15,

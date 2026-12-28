@@ -14,7 +14,6 @@ import Animated, {
 import { PriorityBadge } from '@/components/checklist/priority-badge';
 import { Colors, Shapes } from '@/constants/theme';
 import { useThemeMode } from '@/contexts/theme-context';
-import { useResponsiveLayout } from '@/hooks/use-responsive-layout';
 import type { ChecklistItem, ChecklistMode, Task } from '@/types/checklist';
 import { blendWithSurface, getReadableTextColor } from '@/utils/color';
 import { formatCurrency } from '@/utils/format';
@@ -22,9 +21,8 @@ import { formatCurrency } from '@/utils/format';
 export interface TaskItemProps {
   item: ChecklistItem | Task;
   onToggle: (itemId: number, currentCompleted: boolean) => void;
-  onEdit: (itemId: number) => void;
-  onDelete: (itemId: number) => void;
-  onSwipeDelete?: (itemId: number) => void;
+  onOpenMenu: (itemId: number) => void;
+  onSwipeDelete: (itemId: number) => void;
   accentColor?: string;
   mode?: ChecklistMode;
   swipeEnabled?: boolean;
@@ -80,7 +78,7 @@ function AnimatedTaskTitle({
   }));
 
   return (
-    <View style={styles.titleContainer}>
+    <View>
       <Animated.Text
         style={[styles.title, titleAnimatedStyle, showNativeStrike && styles.titleStruck]}
         numberOfLines={TITLE_MAX_LINES}
@@ -110,8 +108,7 @@ function AnimatedTaskTitle({
 function TaskItemComponent({
   item,
   onToggle,
-  onEdit,
-  onDelete,
+  onOpenMenu,
   onSwipeDelete,
   accentColor,
   mode = 'list',
@@ -121,7 +118,6 @@ function TaskItemComponent({
   shoppingMode = false,
 }: TaskItemProps): JSX.Element {
   const { resolved } = useThemeMode();
-  const { isNarrow } = useResponsiveLayout();
   const palette = Colors[resolved];
   const swipeableRef = useRef<SwipeableMethods | null>(null);
   const completed = isTaskCompleted(item);
@@ -144,12 +140,8 @@ function TaskItemComponent({
 
   const handleSwipeDeletePress = useCallback(() => {
     swipeableRef.current?.close();
-    if (onSwipeDelete) {
-      onSwipeDelete(item.id);
-    } else {
-      onDelete(item.id);
-    }
-  }, [item.id, onDelete, onSwipeDelete]);
+    onSwipeDelete(item.id);
+  }, [item.id, onSwipeDelete]);
 
   useEffect(() => {
     return () => {
@@ -185,50 +177,46 @@ function TaskItemComponent({
       ]}
       accessibilityLabel={`Tarefa ${title}`}
     >
-      <Pressable style={styles.mainRow} onPress={handleTogglePress}>
+      <Pressable
+        style={styles.mainRow}
+        onPress={handleTogglePress}
+        accessibilityRole="checkbox"
+        accessibilityState={{ checked: completed }}>
         <Ionicons name={iconName} size={26} color={iconColor} />
         <View style={styles.textGroup}>
-          <View style={[styles.titleRow, isNarrow && styles.titleRowNarrow]}>
-            <AnimatedTaskTitle
-              title={title}
-              completed={completed}
-              activeColor={primaryTextColor}
-              completedColor={palette.textMuted}
-            />
-            <PriorityBadge priority={item.priority} size="sm" />
-          </View>
+          <AnimatedTaskTitle
+            title={title}
+            completed={completed}
+            activeColor={primaryTextColor}
+            completedColor={palette.textMuted}
+          />
           {description && !shoppingMode ? (
-            <Text
-              style={[styles.description, { color: palette.textMuted }]}
-              numberOfLines={2}
-            >
+            <Text style={[styles.description, { color: palette.textMuted }]} numberOfLines={2}>
               {description}
             </Text>
           ) : null}
-          {shoppingMode ? (
-            <View style={styles.shoppingRow}>
-              <Text style={[styles.shoppingQty, { color: palette.textMuted }]}>
-                {quantity}x
+          <View style={styles.metaRow}>
+            <PriorityBadge priority={item.priority} size="sm" />
+            {shoppingMode ? (
+              <Text style={[styles.shoppingQty, { color: palette.textMuted }]}>{quantity}x</Text>
+            ) : null}
+            {shoppingMode && price != null ? (
+              <Text style={[styles.shoppingPrice, { color: palette.textMuted }]}>
+                {formatCurrency(price)}
+                {quantity > 1 ? ` = ${formatCurrency(quantity * price)}` : ''}
               </Text>
-              {price != null ? (
-                <Text style={[styles.shoppingPrice, { color: palette.textMuted }]}>
-                  {formatCurrency(price)}
-                  {quantity > 1 ? ` = ${formatCurrency(quantity * price)}` : ''}
-                </Text>
-              ) : null}
-            </View>
-          ) : null}
+            ) : null}
+          </View>
         </View>
       </Pressable>
       {showActions ? (
-        <View style={styles.actions}>
-          <Pressable onPress={() => onEdit(item.id)} style={styles.actionButton} accessibilityRole="button">
-            <Text style={[styles.actionLabel, { color: accent }]}>Editar</Text>
-          </Pressable>
-          <Pressable onPress={() => onDelete(item.id)} style={styles.actionButton} accessibilityRole="button">
-            <Text style={[styles.actionLabel, { color: palette.destructive }]}>Remover</Text>
-          </Pressable>
-        </View>
+        <Pressable
+          onPress={() => onOpenMenu(item.id)}
+          style={styles.menuButton}
+          accessibilityRole="button"
+          accessibilityLabel={`Mais opções de ${title}`}>
+          <Ionicons name="ellipsis-vertical" size={20} color={palette.textMuted} />
+        </Pressable>
       ) : null}
     </View>
   );
@@ -260,32 +248,20 @@ const styles = StyleSheet.create({
   container: {
     borderRadius: Shapes.medium,
     borderWidth: StyleSheet.hairlineWidth,
-    marginBottom: 12,
+    flexDirection: 'row',
     overflow: 'hidden',
   },
   mainRow: {
+    flex: 1,
     flexDirection: 'row',
     alignItems: 'flex-start',
     gap: 12,
-    paddingHorizontal: 16,
+    paddingLeft: 16,
     paddingVertical: 12,
   },
   textGroup: {
     flex: 1,
     gap: 6,
-  },
-  titleRow: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    justifyContent: 'space-between',
-    gap: 8,
-  },
-  titleRowNarrow: {
-    alignItems: 'stretch',
-    flexDirection: 'column',
-  },
-  titleContainer: {
-    flex: 1,
   },
   title: {
     fontSize: 16,
@@ -303,10 +279,12 @@ const styles = StyleSheet.create({
     fontSize: 14,
     lineHeight: 20,
   },
-  shoppingRow: {
+  metaRow: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     alignItems: 'center',
-    gap: 8,
+    columnGap: 8,
+    rowGap: 4,
   },
   shoppingQty: {
     fontSize: 13,
@@ -315,23 +293,11 @@ const styles = StyleSheet.create({
   shoppingPrice: {
     fontSize: 13,
   },
-  actions: {
-    flexDirection: 'row',
-    justifyContent: 'flex-end',
-    alignItems: 'center',
-    gap: 4,
-    paddingHorizontal: 16,
-    paddingBottom: 10,
-  },
-  actionButton: {
+  menuButton: {
+    width: 48,
     minHeight: 48,
-    paddingVertical: 12,
-    paddingHorizontal: 12,
+    alignItems: 'center',
     justifyContent: 'center',
-  },
-  actionLabel: {
-    fontSize: 14,
-    fontWeight: '500',
   },
   deleteAction: {
     justifyContent: 'center',

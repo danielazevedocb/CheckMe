@@ -39,6 +39,7 @@ Tudo em [constants/theme.ts](constants/theme.ts). Não use hex solto em estilos.
 | `Button` `danger` | Apagar, somente quando a ação precisa ficar visível na tela |
 | `ActionSheet` | Menu "⋮", escolha de tipo e de destino |
 | `FilterChips` | Escolha única curta: filtros e prioridade |
+| `QuickAddBar` | Adicionar itens em sequência, fixa no rodapé da lista |
 | `FloatingActionButton` | Criar checklist na tela inicial |
 
 ## Padrões

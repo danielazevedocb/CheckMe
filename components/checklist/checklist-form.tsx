@@ -59,7 +59,7 @@ export function ChecklistForm({
             setTitleError(undefined);
           }
         }}
-        placeholder="Ex: Estudos, Trabalho, Compras"
+        placeholder="Ex: Estudos"
         errorMessage={titleError}
         editable={!loading}
       />

@@ -5,8 +5,8 @@ Melhorias planejadas para o CheckMe, na ordem de execução. Cada fase é entreg
 | Fase | Melhoria | Status |
 |---|---|---|
 | 1 | [Backup e restauração](fase-01-backup-e-restauracao.md) | Concluída |
-| 2 | [Usabilidade e botões](fase-02-usabilidade-e-botoes.md) | Concluída, com uma conferência pendente |
-| 3 | [Adicionar itens em sequência](fase-03-adicionar-em-sequencia.md) | Pendente |
+| 2 | [Usabilidade e botões](fase-02-usabilidade-e-botoes.md) | Concluída |
+| 3 | [Adicionar itens em sequência](fase-03-adicionar-em-sequencia.md) | Concluída |
 | 4 | [Compartilhar a lista](fase-04-compartilhar-lista.md) | Pendente |
 | 5 | [Desfazer exclusão](fase-05-desfazer-exclusao.md) | Pendente |
 | 6 | [Testes automatizados](fase-06-testes-automatizados.md) | Pendente |

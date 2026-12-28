@@ -1,15 +1,16 @@
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { useLocalSearchParams, useNavigation, useRouter } from 'expo-router';
+import { useHeaderHeight } from 'expo-router/react-navigation';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
+  AccessibilityInfo,
   ActivityIndicator,
   Alert,
   FlatList,
   KeyboardAvoidingView,
   type ListRenderItemInfo,
   Modal,
-  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -19,11 +20,11 @@ import type { SwipeableMethods } from 'react-native-gesture-handler/ReanimatedSw
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ProgressBar } from '@/components/checklist/progress-bar';
+import { QuickAddBar } from '@/components/checklist/quick-add-bar';
 import { TaskForm, type TaskFormValues } from '@/components/checklist/task-form';
 import { TaskItem } from '@/components/checklist/task-item';
 import { ThemedText } from '@/components/themed-text';
 import { ActionSheet } from '@/components/ui/action-sheet';
-import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
 import { FilterChips } from '@/components/ui/filter-chips';
 import { SearchBar } from '@/components/ui/search-bar';
@@ -31,10 +32,11 @@ import { Colors, Layout, Shapes } from '@/constants/theme';
 import { useDatabase } from '@/contexts/database-context';
 import { useThemeMode } from '@/contexts/theme-context';
 import { useChecklist } from '@/hooks/use-checklist';
+import { useReducedMotion } from '@/hooks/use-reduced-motion';
 import { useResponsiveLayout } from '@/hooks/use-responsive-layout';
 import { deleteChecklist } from '@/repositories/checklist-repository';
 import { createItem, deleteItem, setItemDone, updateItem } from '@/repositories/item-repository';
-import type { ChecklistItem, TaskPriority } from '@/types/checklist';
+import { DEFAULT_TASK_PRIORITY, type ChecklistItem, type TaskPriority } from '@/types/checklist';
 import { formatCurrency } from '@/utils/format';
 import { normalizeSearchText } from '@/utils/text';
 
@@ -47,8 +49,10 @@ const PRIORITY_FILTERS: { value: PriorityFilter; label: string }[] = [
   { value: 'LOW', label: 'Baixa' },
 ];
 
+const SCROLL_TO_ADDED_DELAY_MS = 120;
+
 type TaskModalState =
-  | { mode: 'create' }
+  | { mode: 'create'; title: string }
   | { mode: 'edit'; item: ChecklistItem };
 
 export default function ChecklistDetailsScreen(): JSX.Element {
@@ -60,12 +64,13 @@ export default function ChecklistDetailsScreen(): JSX.Element {
   }, [idParam]);
   const router = useRouter();
   const navigation = useNavigation();
-  const headerHeight = 56;
+  const headerHeight = useHeaderHeight();
   const db = useDatabase();
   const { resolved } = useThemeMode();
   const palette = Colors[resolved];
   const insets = useSafeAreaInsets();
   const { gutter, contentWidth } = useResponsiveLayout();
+  const reduceMotion = useReducedMotion();
 
   const [priorityFilter, setPriorityFilter] = useState<PriorityFilter>('ALL');
   const priorityOption = priorityFilter === 'ALL' ? undefined : priorityFilter;
@@ -77,10 +82,13 @@ export default function ChecklistDetailsScreen(): JSX.Element {
   const itemsOrder = useMemo(() => checklist?.items ?? [], [checklist?.items]);
   const [taskModal, setTaskModal] = useState<TaskModalState | null>(null);
   const [savingTask, setSavingTask] = useState(false);
+  const [quickAddText, setQuickAddText] = useState('');
   const [listMenuVisible, setListMenuVisible] = useState(false);
   const [menuItem, setMenuItem] = useState<ChecklistItem | null>(null);
 
   const itemsOrderRef = useRef(itemsOrder);
+  const listRef = useRef<FlatList<ChecklistItem>>(null);
+  const addedItemIdRef = useRef<number | null>(null);
   const swipeableRefs = useRef<Record<number, SwipeableMethods | null>>({});
 
   const accentColor = checklist?.color ?? palette.primary;
@@ -126,9 +134,27 @@ export default function ChecklistDetailsScreen(): JSX.Element {
     });
   }, [isShoppingMode, itemsOrder, searchTerm]);
 
+  // A lista mede o item novo só depois de desenhá-lo; por isso a rolagem espera um instante.
+  useEffect(() => {
+    if (!visibleItems.some((item) => item.id === addedItemIdRef.current)) {
+      return;
+    }
+    const timer = setTimeout(() => {
+      const index = visibleItems.findIndex((item) => item.id === addedItemIdRef.current);
+      addedItemIdRef.current = null;
+      if (index >= 0) {
+        listRef.current?.scrollToIndex({ index, viewPosition: 0.5, animated: !reduceMotion });
+      }
+    }, SCROLL_TO_ADDED_DELAY_MS);
+    return () => clearTimeout(timer);
+  }, [reduceMotion, visibleItems]);
+
   const taskFormInitial = useMemo((): Partial<TaskFormValues> | undefined => {
-    if (!taskModal || taskModal.mode === 'create') {
+    if (!taskModal) {
       return undefined;
+    }
+    if (taskModal.mode === 'create') {
+      return { title: taskModal.title };
     }
 
     return {
@@ -247,6 +273,36 @@ export default function ChecklistDetailsScreen(): JSX.Element {
     setMenuItem(itemsOrderRef.current.find((entry) => entry.id === itemId) ?? null);
   }, []);
 
+  const addItem = useCallback(
+    async (values: Omit<Parameters<typeof createItem>[1], 'checklistId'>) => {
+      addedItemIdRef.current = await createItem(db, { ...values, checklistId });
+      AccessibilityInfo.announceForAccessibility(`${values.title} adicionado`);
+      setSearchInput('');
+
+      // Um filtro que esconderia o item novo é desfeito; a troca já recarrega a lista.
+      if (priorityOption && priorityOption !== (values.priority ?? DEFAULT_TASK_PRIORITY)) {
+        setPriorityFilter('ALL');
+        return;
+      }
+      await refresh();
+    },
+    [checklistId, db, priorityOption, refresh],
+  );
+
+  const handleQuickAdd = useCallback(
+    async (title: string) => {
+      try {
+        await addItem({ title });
+        return true;
+      } catch (err) {
+        Alert.alert('Erro', 'Não foi possível adicionar. O texto foi mantido para você tentar de novo.');
+        console.error(err);
+        return false;
+      }
+    },
+    [addItem],
+  );
+
   const handleTaskSubmit = useCallback(
     async (values: TaskFormValues) => {
       setSavingTask(true);
@@ -259,19 +315,19 @@ export default function ChecklistDetailsScreen(): JSX.Element {
             quantity: values.quantity,
             price: values.price,
           });
+          await refresh();
         } else {
-          await createItem(db, {
-            checklistId,
+          await addItem({
             title: values.title,
             description: values.description || null,
             priority: values.priority,
             quantity: values.quantity,
             price: values.price,
           });
+          setQuickAddText('');
         }
 
         setTaskModal(null);
-        await refresh();
       } catch (err) {
         Alert.alert(
           'Erro',
@@ -284,7 +340,7 @@ export default function ChecklistDetailsScreen(): JSX.Element {
         setSavingTask(false);
       }
     },
-    [checklistId, db, refresh, taskModal],
+    [addItem, db, refresh, taskModal],
   );
 
   const renderItem = useCallback(
@@ -401,16 +457,6 @@ export default function ChecklistDetailsScreen(): JSX.Element {
     </View>
   );
 
-  const renderFooter = () => (
-    <View style={styles.footer}>
-      <Button
-        label={isShoppingMode ? 'Adicionar item' : 'Adicionar tarefa'}
-        icon={<Ionicons name="add" size={18} color={palette.primaryForeground} />}
-        onPress={() => setTaskModal({ mode: 'create' })}
-      />
-    </View>
-  );
-
   const renderEmpty = () => {
     if (isSearching) {
       return (
@@ -449,8 +495,8 @@ export default function ChecklistDetailsScreen(): JSX.Element {
     <View style={[styles.screen, { backgroundColor: palette.background }]}>
       <KeyboardAvoidingView
         style={styles.flex}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-        keyboardVerticalOffset={Platform.OS === 'ios' ? headerHeight : 0}>
+        behavior="padding"
+        keyboardVerticalOffset={headerHeight}>
         {checklist.totalItems > 0 || searchInput.length > 0 ? (
           <View style={[styles.searchContainer, { maxWidth: contentWidth, paddingHorizontal: gutter }]}>
             <SearchBar
@@ -461,25 +507,40 @@ export default function ChecklistDetailsScreen(): JSX.Element {
           </View>
         ) : null}
         <FlatList
+          ref={listRef}
           style={styles.flex}
           contentContainerStyle={[
             styles.listContent,
             {
               maxWidth: contentWidth,
               paddingHorizontal: gutter,
-              paddingBottom: Math.max(96, insets.bottom + 72),
             },
           ]}
           keyboardShouldPersistTaps="handled"
           keyboardDismissMode="on-drag"
           ListHeaderComponent={renderHeader}
-          ListFooterComponent={renderFooter}
           ListEmptyComponent={renderEmpty}
           accessibilityLabel={`Checklist ${checklist.title}`}
           showsVerticalScrollIndicator={false}
           data={visibleItems}
           keyExtractor={keyExtractor}
           renderItem={renderItem}
+          onScrollToIndexFailed={({ index, averageItemLength }) => {
+            // Item longe da área desenhada: aproxima e termina a rolagem quando ele existir.
+            listRef.current?.scrollToOffset({ offset: index * averageItemLength, animated: false });
+            setTimeout(() => {
+              if (index < itemsOrderRef.current.length) {
+                listRef.current?.scrollToIndex({ index, viewPosition: 0.5, animated: !reduceMotion });
+              }
+            }, SCROLL_TO_ADDED_DELAY_MS);
+          }}
+        />
+        <QuickAddBar
+          value={quickAddText}
+          onChangeText={setQuickAddText}
+          onAdd={handleQuickAdd}
+          onOpenDetails={() => setTaskModal({ mode: 'create', title: quickAddText.trim() })}
+          shoppingMode={isShoppingMode}
         />
       </KeyboardAvoidingView>
 
@@ -587,7 +648,7 @@ const styles = StyleSheet.create({
   listContent: {
     width: '100%',
     alignSelf: 'center',
-    paddingTop: 12,
+    paddingVertical: 12,
     gap: 12,
     flexGrow: 1,
   },
@@ -619,10 +680,6 @@ const styles = StyleSheet.create({
   },
   totalLabel: {
     fontSize: 13,
-  },
-  footer: {
-    gap: 10,
-    marginTop: 8,
   },
   headerAction: {
     width: 48,

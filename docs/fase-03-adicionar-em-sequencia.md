@@ -14,7 +14,9 @@ O formulário fecha a cada item salvo. Montar uma compra de 20 itens exige abri-
 - Um campo rápido fixo na parte de baixo da lista, com o botão de adicionar ao lado.
 - O item entra com prioridade média, quantidade 1 e sem preço. Detalhes são ajustados pelo menu do item.
 - O campo só é limpo depois que o item foi salvo; em caso de erro, o texto permanece.
-- Uma busca ativa é limpa ao adicionar, para o item novo aparecer.
+- Uma busca ativa é limpa ao adicionar, para o item novo aparecer. Um filtro de prioridade que o esconderia volta para "Todas".
+- A lista rola até o item novo.
+- O botão ao lado do campo abre o formulário completo com o texto já digitado. O botão "Adicionar" do fim da lista deixou de existir.
 
 ## Execução
 
@@ -24,6 +26,6 @@ O formulário fecha a cada item salvo. Montar uma compra de 20 itens exige abri-
 
 ## Critérios de pronto
 
-- [ ] Cinco itens seguidos sem fechar o teclado.
-- [ ] Texto vazio não cria item, e toques repetidos não duplicam.
-- [ ] O campo fica visível com o teclado aberto em tela pequena e com fonte grande.
+- [x] Cinco itens seguidos sem fechar o teclado.
+- [x] Texto vazio não cria item, e toques repetidos não duplicam.
+- [x] O campo fica visível com o teclado aberto em tela pequena e com fonte grande.

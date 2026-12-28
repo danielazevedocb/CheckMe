@@ -44,4 +44,4 @@ Os botões parecem estranhos e competem entre si. Problemas observados no app:
 - [x] Nenhuma ação repetida na mesma tela.
 - [x] Menus corretos nos temas claro e escuro.
 - [x] Alvos de toque de 48 dp e contraste mínimo de 4,5:1 nos textos dos botões.
-- [ ] Nada cortado em 320 dp com fonte 2x. Conferido na lista e nos menus; falta em Configurações e Nova.
+- [x] Nada cortado em 320 dp com fonte 2x.

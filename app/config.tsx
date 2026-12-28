@@ -1,4 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
+import Constants from 'expo-constants';
 import { Alert, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -15,6 +16,8 @@ const OPTIONS: { mode: 'light' | 'dark' | 'system'; title: string; description?:
   { mode: 'dark', title: 'Escuro' },
   { mode: 'system', title: 'Automático', description: 'Segue o tema do sistema.' },
 ];
+
+const appVersion = Constants.expoConfig?.version;
 
 export default function ConfigScreen(): JSX.Element {
   const { mode, setMode, resolved } = useThemeMode();
@@ -92,6 +95,10 @@ export default function ConfigScreen(): JSX.Element {
         </ThemedText>
         <Button label="Apagar todas as listas" variant="danger" onPress={handleResetDatabase} />
       </View>
+
+      {appVersion ? (
+        <ThemedText style={[styles.version, { color: palette.textMuted }]}>CheckMe versão {appVersion}</ThemedText>
+      ) : null}
       </View>
     </ScrollView>
   );
@@ -125,6 +132,12 @@ const styles = StyleSheet.create({
   itemText: {
     flex: 1,
     paddingRight: 12,
+  },
+  version: {
+    fontSize: 13,
+    lineHeight: 18,
+    textAlign: 'center',
+    marginTop: 8,
   },
   dangerZone: {
     marginTop: 'auto',

@@ -21,8 +21,16 @@ const currentVersion = packageJson.version || '1.0.0';
 // Parse version (e.g., "1.0.0" -> [1, 0, 0])
 const versionParts = currentVersion.split('.').map(Number);
 
-// Increment patch version (e.g., 1.0.0 -> 1.0.1)
-versionParts[2] += 1;
+// Nível da mudança: patch (padrão, 1.0.6 -> 1.0.7), minor (1.0.6 -> 1.1.0) ou major (1.0.6 -> 2.0.0)
+const LEVELS = ['major', 'minor', 'patch'];
+const level = process.argv[2] ?? 'patch';
+const levelIndex = LEVELS.indexOf(level);
+if (levelIndex < 0) {
+  console.error(`Nível inválido: "${level}". Use ${LEVELS.join(', ')}.`);
+  process.exit(1);
+}
+versionParts[levelIndex] += 1;
+versionParts.fill(0, levelIndex + 1);
 
 // Generate new version string
 const newVersion = versionParts.join('.');

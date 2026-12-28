@@ -1,12 +1,11 @@
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { useLocalSearchParams, useNavigation, useRouter } from 'expo-router';
-import { type ComponentRef, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
   FlatList,
-  Keyboard,
   KeyboardAvoidingView,
   type ListRenderItemInfo,
   Modal,
@@ -26,6 +25,7 @@ import { TaskItem } from '@/components/checklist/task-item';
 import { ThemedText } from '@/components/themed-text';
 import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
+import { SearchBar } from '@/components/ui/search-bar';
 import { Colors, Layout, Shapes } from '@/constants/theme';
 import { useDatabase } from '@/contexts/database-context';
 import { useThemeMode } from '@/contexts/theme-context';
@@ -34,6 +34,7 @@ import { useResponsiveLayout } from '@/hooks/use-responsive-layout';
 import { deleteChecklist } from '@/repositories/checklist-repository';
 import { createItem, deleteItem, setItemDone, updateItem } from '@/repositories/item-repository';
 import type { ChecklistItem, TaskPriority } from '@/types/checklist';
+import { normalizeSearchText } from '@/utils/text';
 
 type PriorityFilter = 'ALL' | TaskPriority;
 
@@ -75,20 +76,14 @@ export default function ChecklistDetailsScreen(): JSX.Element {
   const [taskModal, setTaskModal] = useState<TaskModalState | null>(null);
   const [savingTask, setSavingTask] = useState(false);
 
-  const flatListRef = useRef<ComponentRef<typeof FlatList<ChecklistItem>> | null>(null);
   const itemsOrderRef = useRef(itemsOrder);
   const swipeableRefs = useRef<Record<number, SwipeableMethods | null>>({});
-  const taskModalRef = useRef<TaskModalState | null>(null);
 
   const accentColor = checklist?.color ?? palette.primary;
 
   useEffect(() => {
     itemsOrderRef.current = itemsOrder;
   }, [itemsOrder]);
-
-  useEffect(() => {
-    taskModalRef.current = taskModal;
-  }, [taskModal]);
 
   useEffect(() => {
     navigation.setOptions({
@@ -105,20 +100,23 @@ export default function ChecklistDetailsScreen(): JSX.Element {
     });
   }, [checklist?.title, checklistId, navigation, router]);
 
-  useEffect(() => {
-    const keyboardDidShowListener = Keyboard.addListener('keyboardDidShow', () => {
-      if (taskModalRef.current !== null) return;
-      setTimeout(() => {
-        flatListRef.current?.scrollToEnd({ animated: true });
-      }, 100);
-    });
-
-    return () => {
-      keyboardDidShowListener.remove();
-    };
-  }, []);
-
   const isShoppingMode = checklist?.type === 'shopping';
+
+  const [searchInput, setSearchInput] = useState('');
+  const searchTerm = normalizeSearchText(searchInput);
+  const isSearching = searchTerm.length > 0;
+
+  const visibleItems = useMemo(() => {
+    if (!searchTerm) {
+      return itemsOrder;
+    }
+
+    return itemsOrder.filter((item) => {
+      // No modo mercado a descrição não é exibida, então não entra na busca.
+      const searchable = isShoppingMode ? item.title : `${item.title}\n${item.description ?? ''}`;
+      return normalizeSearchText(searchable).includes(searchTerm);
+    });
+  }, [isShoppingMode, itemsOrder, searchTerm]);
 
   const taskFormInitial = useMemo((): Partial<TaskFormValues> | undefined => {
     if (!taskModal || taskModal.mode === 'create') {
@@ -348,60 +346,64 @@ export default function ChecklistDetailsScreen(): JSX.Element {
 
   const renderHeader = () => (
     <View style={styles.header}>
-      <View style={styles.titleRow}>
-        {checklist.icon ? (
-          <Text style={styles.checklistIcon} accessibilityElementsHidden importantForAccessibility="no">
-            {checklist.icon}
-          </Text>
-        ) : null}
-        <ThemedText type="title" style={styles.checklistTitle} numberOfLines={2}>
-          {checklist.title}
-        </ThemedText>
-      </View>
+      {!isSearching ? (
+        <>
+          <View style={styles.titleRow}>
+            {checklist.icon ? (
+              <Text style={styles.checklistIcon} accessibilityElementsHidden importantForAccessibility="no">
+                {checklist.icon}
+              </Text>
+            ) : null}
+            <ThemedText type="title" style={styles.checklistTitle} numberOfLines={2}>
+              {checklist.title}
+            </ThemedText>
+          </View>
 
-      <View
-        style={[styles.progressCard, { backgroundColor: palette.surface, borderColor: palette.border }]}
-        accessibilityRole="summary">
-        <ProgressBar
-          label="Progresso"
-          completed={checklist.completedItems}
-          total={checklist.totalItems}
-          showPercent
-        />
-        {isShoppingMode ? (() => {
-          const grandTotal = itemsOrder.reduce((sum, item) => {
-            const qty = item.quantity ?? 1;
-            const p = item.price ?? null;
-            return p != null ? sum + qty * p : sum;
-          }, 0);
-          const completedTotal = itemsOrder.reduce((sum, item) => {
-            if (!item.completed) return sum;
-            const qty = item.quantity ?? 1;
-            const p = item.price ?? null;
-            return p != null ? sum + qty * p : sum;
-          }, 0);
-          return (
-            <>
-              {grandTotal > 0 ? (
-                <View style={styles.totalRow}>
-                  <ThemedText style={[styles.totalLabel, { color: palette.textMuted }]}>Total estimado</ThemedText>
-                  <ThemedText type="defaultSemiBold" style={{ color: palette.text }}>
-                    R$ {grandTotal.toFixed(2)}
-                  </ThemedText>
-                </View>
-              ) : null}
-              {completedTotal > 0 ? (
-                <View style={styles.totalRow}>
-                  <ThemedText style={[styles.totalLabel, { color: palette.textMuted }]}>Total concluído</ThemedText>
-                  <ThemedText type="defaultSemiBold" style={{ color: palette.success }}>
-                    R$ {completedTotal.toFixed(2)}
-                  </ThemedText>
-                </View>
-              ) : null}
-            </>
-          );
-        })() : null}
-      </View>
+          <View
+            style={[styles.progressCard, { backgroundColor: palette.surface, borderColor: palette.border }]}
+            accessibilityRole="summary">
+            <ProgressBar
+              label="Progresso"
+              completed={checklist.completedItems}
+              total={checklist.totalItems}
+              showPercent
+            />
+            {isShoppingMode ? (() => {
+              const grandTotal = itemsOrder.reduce((sum, item) => {
+                const qty = item.quantity ?? 1;
+                const p = item.price ?? null;
+                return p != null ? sum + qty * p : sum;
+              }, 0);
+              const completedTotal = itemsOrder.reduce((sum, item) => {
+                if (!item.completed) return sum;
+                const qty = item.quantity ?? 1;
+                const p = item.price ?? null;
+                return p != null ? sum + qty * p : sum;
+              }, 0);
+              return (
+                <>
+                  {grandTotal > 0 ? (
+                    <View style={styles.totalRow}>
+                      <ThemedText style={[styles.totalLabel, { color: palette.textMuted }]}>Total estimado</ThemedText>
+                      <ThemedText type="defaultSemiBold" style={{ color: palette.text }}>
+                        R$ {grandTotal.toFixed(2)}
+                      </ThemedText>
+                    </View>
+                  ) : null}
+                  {completedTotal > 0 ? (
+                    <View style={styles.totalRow}>
+                      <ThemedText style={[styles.totalLabel, { color: palette.textMuted }]}>Total concluído</ThemedText>
+                      <ThemedText type="defaultSemiBold" style={{ color: palette.success }}>
+                        R$ {completedTotal.toFixed(2)}
+                      </ThemedText>
+                    </View>
+                  ) : null}
+                </>
+              );
+            })() : null}
+          </View>
+        </>
+      ) : null}
 
       {!isShoppingMode ? (
         <View style={styles.filterRow} accessibilityRole="tablist">
@@ -464,6 +466,18 @@ export default function ChecklistDetailsScreen(): JSX.Element {
   );
 
   const renderEmpty = () => {
+    if (isSearching) {
+      return (
+        <EmptyState
+          title={isShoppingMode ? 'Nenhum item encontrado' : 'Nenhuma tarefa encontrada'}
+          description={
+            priorityFilter === 'ALL'
+              ? `Nada corresponde a "${searchInput.trim()}". Tente outro termo.`
+              : `Nada corresponde a "${searchInput.trim()}" nesta prioridade. Tente outro termo ou filtro.`
+          }
+        />
+      );
+    }
     if (isShoppingMode) {
       return (
         <EmptyState
@@ -491,8 +505,16 @@ export default function ChecklistDetailsScreen(): JSX.Element {
         style={styles.flex}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
         keyboardVerticalOffset={Platform.OS === 'ios' ? headerHeight : 0}>
+        {checklist.totalItems > 0 || searchInput.length > 0 ? (
+          <View style={[styles.searchContainer, { maxWidth: contentWidth, paddingHorizontal: gutter }]}>
+            <SearchBar
+              value={searchInput}
+              onChangeText={setSearchInput}
+              placeholder={isShoppingMode ? 'Buscar itens' : 'Buscar tarefas'}
+            />
+          </View>
+        ) : null}
         <FlatList
-          ref={flatListRef}
           style={styles.flex}
           contentContainerStyle={[
             styles.listContent,
@@ -503,12 +525,13 @@ export default function ChecklistDetailsScreen(): JSX.Element {
             },
           ]}
           keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="on-drag"
           ListHeaderComponent={renderHeader}
           ListFooterComponent={renderFooter}
           ListEmptyComponent={renderEmpty}
           accessibilityLabel={`Checklist ${checklist.title}`}
           showsVerticalScrollIndicator={false}
-          data={itemsOrder}
+          data={visibleItems}
           keyExtractor={keyExtractor}
           renderItem={renderItem}
         />
@@ -572,6 +595,11 @@ const styles = StyleSheet.create({
   },
   flex: {
     flex: 1,
+  },
+  searchContainer: {
+    width: '100%',
+    alignSelf: 'center',
+    paddingTop: 8,
   },
   listContent: {
     width: '100%',

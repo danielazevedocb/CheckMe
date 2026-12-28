@@ -1,5 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
-import { StyleSheet, TextInput, View } from 'react-native';
+import { Pressable, StyleSheet, TextInput, View } from 'react-native';
 
 import { Colors, Shapes } from '@/constants/theme';
 import { useThemeMode } from '@/contexts/theme-context';
@@ -15,20 +15,28 @@ export function SearchBar({ value, placeholder = 'Buscar', onChangeText }: Searc
   const palette = Colors[resolved];
 
   return (
-    <View style={[styles.container, { backgroundColor: palette.surfaceContainerHigh }]}
-      accessible
-      accessibilityRole="search">
+    <View style={[styles.container, { backgroundColor: palette.surfaceContainerHigh }]} accessibilityRole="search">
       <Ionicons name="search" size={20} color={palette.textMuted} />
       <TextInput
         style={[styles.input, { color: palette.text }]}
+        accessibilityLabel={placeholder}
         placeholder={placeholder}
         placeholderTextColor={palette.textMuted}
         value={value}
         onChangeText={onChangeText}
         autoCorrect={false}
         autoCapitalize="none"
-        clearButtonMode="while-editing"
+        returnKeyType="search"
       />
+      {value.length > 0 ? (
+        <Pressable
+          onPress={() => onChangeText('')}
+          accessibilityRole="button"
+          accessibilityLabel="Limpar busca"
+          style={styles.clearButton}>
+          <Ionicons name="close" size={20} color={palette.textMuted} />
+        </Pressable>
+      ) : null}
     </View>
   );
 }
@@ -44,8 +52,16 @@ const styles = StyleSheet.create({
   },
   input: {
     flex: 1,
+    minHeight: 56,
     fontSize: 16,
     lineHeight: 24,
     paddingVertical: 0,
+  },
+  clearButton: {
+    width: 48,
+    height: 48,
+    marginRight: -12,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
 });

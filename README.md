@@ -81,11 +81,12 @@ constants/checklist-colors.ts # Paleta disponível para os usuários
 | `npm run ios`           | Inicia direto no iOS (macOS)                      |
 | `npm run web`           | Abre a versão web com Expo                        |
 | `npm run lint`          | Executa o ESLint com as regras da Expo            |
-| `npm run generate:assets` | Recria ícones, splash e favicon a partir de `assets/images/logo.png` |
+| `npm run generate:assets` | Recria ícones, splash e favicon a partir de `assets/images/icon-source.png` |
 
 ### Branding e ícones
 
-- Centralize a arte principal em `assets/images/logo.png`.
+- Centralize a arte principal em `assets/images/icon-source.png`.
+- A arte deve ter fundo verde liso `#12D49F`. Ao trocá-la, ajuste as medidas `ART` em `scripts/generate-assets.mjs`.
 - Sempre que atualizar esse arquivo, execute `npm run generate:assets` para regerar `icon.png`, adaptive icon (foreground/background/monochrome), splash e favicon.
 - As cores usadas no `app.json` seguem o mesmo gradiente aplicado aos cartões e badges do app.
 

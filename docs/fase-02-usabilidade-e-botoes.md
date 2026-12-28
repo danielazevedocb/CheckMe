@@ -1,5 +1,7 @@
 # Fase 2: Usabilidade e botões
 
+**Status:** Concluída
+
 ## Contexto
 
 Os botões parecem estranhos e competem entre si. Problemas observados no app:

@@ -1,5 +1,7 @@
 # Fase 5: Desfazer exclusão
 
+**Status:** Concluída
+
 ## Contexto
 
 Deslizar um item o apaga na hora, sem confirmação.

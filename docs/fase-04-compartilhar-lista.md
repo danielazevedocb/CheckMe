@@ -1,5 +1,7 @@
 # Fase 4: Compartilhar a lista
 
+**Status:** Concluída
+
 ## Objetivos
 
 - Enviar uma lista como texto por WhatsApp, e-mail ou qualquer app do aparelho.

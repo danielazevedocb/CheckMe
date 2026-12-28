@@ -1,5 +1,7 @@
 # Fase 6: Testes automatizados
 
+**Status:** Concluída
+
 ## Contexto
 
 O projeto não tem testes. As áreas de maior risco são as migrations e os repositories, onde um erro pode apagar dados.

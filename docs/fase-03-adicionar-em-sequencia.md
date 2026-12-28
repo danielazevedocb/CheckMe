@@ -1,5 +1,7 @@
 # Fase 3: Adicionar itens em sequência
 
+**Status:** Concluída
+
 ## Contexto
 
 O formulário fecha a cada item salvo. Montar uma compra de 20 itens exige abri-lo 20 vezes.

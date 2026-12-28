@@ -1,5 +1,7 @@
 # Fase 1: Backup e restauração
 
+**Status:** Concluída
+
 ## Contexto
 
 Todas as listas ficam apenas no SQLite do aparelho. Quem troca, perde ou formata o celular pode perder tudo.

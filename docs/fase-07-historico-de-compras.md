@@ -1,5 +1,7 @@
 # Fase 7: Histórico de compras
 
+**Status:** Concluída
+
 ## Contexto
 
 O app não registra quando uma compra foi feita. "Repetir última compra" usa a data de criação da lista.

@@ -45,14 +45,33 @@ export async function openDatabase(): Promise<Database> {
 async function initialize(retries = Platform.OS === 'web' ? 3 : 0): Promise<Database> {
   try {
     const db = await SQLite.openDatabaseAsync(DB_NAME);
+    await migrateDatabase(db);
+    return db;
+  } catch (error) {
+    if (shouldRetryOpen(error) && retries > 0) {
+      await sleep(200);
+      return initialize(retries - 1);
+    }
 
-    await db.execAsync('PRAGMA foreign_keys = ON;');
+    throw error;
+  }
+}
 
+/** Leva qualquer versão do banco ao schema atual, em uma única transação. */
+export async function migrateDatabase(db: Database): Promise<void> {
+  // Recriar uma tabela com DROP dispara o ON DELETE CASCADE e apagaria os itens das listas.
+  // O PRAGMA não tem efeito dentro de uma transação, por isso fica fora dela.
+  await db.execAsync('PRAGMA foreign_keys = OFF;');
+
+  try {
     await db.withTransactionAsync(async () => {
       for (const statement of MIGRATIONS) {
         await db.execAsync(statement);
       }
 
+      // Colunas criadas ainda na v1.x, ausentes em quem vem da v1.0
+      await ensureColumn(db, 'checklists', 'color', "TEXT NOT NULL DEFAULT '#2563EB'");
+      await ensureColumn(db, 'checklist_items', 'position', 'INTEGER NOT NULL DEFAULT 0');
       // Ensure v2.0 columns exist for installs that ran older migrations
       await ensureColumn(db, 'checklists', 'icon', 'TEXT NULL');
       await ensureColumn(db, 'checklist_items', 'priority', "TEXT NOT NULL DEFAULT 'MEDIUM'");
@@ -68,15 +87,8 @@ async function initialize(retries = Platform.OS === 'web' ? 3 : 0): Promise<Data
 
       await runVersionedMigrations(db);
     });
-
-    return db;
-  } catch (error) {
-    if (shouldRetryOpen(error) && retries > 0) {
-      await sleep(200);
-      return initialize(retries - 1);
-    }
-
-    throw error;
+  } finally {
+    await db.execAsync('PRAGMA foreign_keys = ON;');
   }
 }
 

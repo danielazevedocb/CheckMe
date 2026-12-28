@@ -9,7 +9,7 @@ Melhorias planejadas para o CheckMe, na ordem de execução. Cada fase é entreg
 | 3 | [Adicionar itens em sequência](fase-03-adicionar-em-sequencia.md) | Concluída |
 | 4 | [Compartilhar a lista](fase-04-compartilhar-lista.md) | Concluída |
 | 5 | [Desfazer exclusão](fase-05-desfazer-exclusao.md) | Concluída |
-| 6 | [Testes automatizados](fase-06-testes-automatizados.md) | Pendente |
+| 6 | [Testes automatizados](fase-06-testes-automatizados.md) | Concluída |
 | 7 | [Histórico de compras](fase-07-historico-de-compras.md) | Pendente |
 
 Os testes vêm antes do histórico porque ele altera o banco, e um erro de migration pode apagar dados do usuário.
@@ -19,4 +19,4 @@ Os testes vêm antes do histórico porque ele altera o banco, e um erro de migra
 - O app continua offline, sem conta e sem servidor.
 - SQL somente em `repositories/`; migrations somente em `lib/database.ts`.
 - Nada pode ficar cortado a partir de 320 dp de largura, com fonte do sistema até 2x.
-- Verificação mínima: `npx tsc --noEmit`, `npm run lint` e teste do fluxo no emulador Android.
+- Verificação mínima: `npm test`, `npx tsc --noEmit`, `npm run lint` e teste do fluxo no emulador Android.

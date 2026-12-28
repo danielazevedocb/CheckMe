@@ -31,6 +31,8 @@ Schema na versão 6 (`DATABASE_SCHEMA_VERSION`), com `PRAGMA foreign_keys = ON`:
 
 No domínio, `name` vira `title` e `done` vira `completed`. Use `Task` em código novo; `ChecklistItem` e os campos marcados `@deprecated` existem por compatibilidade.
 
+A migration roda com `foreign_keys` desligado: recriar uma tabela com `DROP TABLE` dispara o `ON DELETE CASCADE` e apagaria os itens.
+
 Para mudar o schema, atualize `MIGRATIONS` (instalação nova), adicione um passo em `runVersionedMigrations` (upgrade) e incremente `DATABASE_SCHEMA_VERSION`. Não altere passos já publicados e preserve os dados do usuário: não há cópia em servidor.
 
 ### Interface
@@ -43,7 +45,8 @@ Para mudar o schema, atualize `MIGRATIONS` (instalação nova), adicione um pass
 ### Comandos e verificação
 
 - `npm start`, `npm run android`, `npm run ios`, `npm run web`.
-- Verificação: `npm run lint` e `npx tsc --noEmit`. Não há testes automatizados; valide fluxos alterados no app e informe o que não foi testado.
+- Verificação: `npm test`, `npm run lint` e `npx tsc --noEmit`. Valide também os fluxos alterados no app e informe o que não foi testado.
+- Os testes (`jest-expo`) ficam em `__tests__/` ao lado do código e usam SQLite real em memória, por `test-utils/test-database.ts`. Toda mudança de schema precisa de um caso em `lib/__tests__/database.test.ts` com o schema publicado anterior. Não coloque testes em `app/`: qualquer arquivo ali vira rota.
 - `npm run build:preview` e `npm run build:production` incrementam a versão em package.json e app.json e iniciam um build Android no EAS. Execute somente com pedido explícito.
 
 ### Fora do escopo

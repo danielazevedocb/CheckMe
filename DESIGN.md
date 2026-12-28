@@ -39,13 +39,14 @@ Tudo em [constants/theme.ts](constants/theme.ts). Não use hex solto em estilos.
 | `Button` `danger` | Apagar, somente quando a ação precisa ficar visível na tela |
 | `ActionSheet` | Menu "⋮", escolha de tipo e de destino |
 | `FilterChips` | Escolha única curta: filtros e prioridade |
+| `Snackbar` | Desfazer a remoção de um item; não use para sucesso comum |
 | `QuickAddBar` | Adicionar itens em sequência, fixa no rodapé da lista |
 | `FloatingActionButton` | Criar checklist na tela inicial |
 
 ## Padrões
 
 - Editar, remover e outras ações ocasionais ficam no menu "⋮", nunca repetidas na tela.
-- Confirme ações destrutivas nomeando o que será apagado.
+- Confirme ações destrutivas nomeando o que será apagado. Remover um item é a exceção: apaga na hora e oferece "Desfazer".
 - Sucesso não interrompe: criar abre a lista e salvar volta à tela anterior.
 - Telas estreitas ou com fonte ampliada (`isNarrow`) empilham os controles.
 

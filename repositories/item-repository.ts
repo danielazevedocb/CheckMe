@@ -5,6 +5,7 @@ import {
   type ChecklistItem,
   type ChecklistItemRow,
   type ChecklistItemUpdate,
+  type Task,
   type TaskPriority,
 } from '@/types/checklist';
 
@@ -158,6 +159,28 @@ export async function setItemDone(db: Database, itemId: number, done: boolean): 
 
 export async function deleteItem(db: Database, itemId: number): Promise<void> {
   await db.runAsync('DELETE FROM checklist_items WHERE id = ?;', [itemId]);
+}
+
+/** Recria um item apagado com o mesmo id, posição e estado. */
+export async function restoreItem(db: Database, item: Task): Promise<void> {
+  await db.runAsync(
+    `INSERT INTO checklist_items (
+       id, checklist_id, name, position, done, priority, description, created_at, quantity, price
+     )
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?);`,
+    [
+      item.id,
+      item.checklistId,
+      item.title,
+      item.position,
+      item.completed ? 1 : 0,
+      item.priority,
+      item.description ?? null,
+      item.createdAt,
+      item.quantity,
+      item.price,
+    ],
+  );
 }
 
 export async function deleteItemsByChecklist(db: Database, checklistId: number): Promise<void> {

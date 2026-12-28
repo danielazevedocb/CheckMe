@@ -29,6 +29,7 @@ import { ActionSheet } from '@/components/ui/action-sheet';
 import { EmptyState } from '@/components/ui/empty-state';
 import { FilterChips } from '@/components/ui/filter-chips';
 import { SearchBar } from '@/components/ui/search-bar';
+import { Snackbar } from '@/components/ui/snackbar';
 import { Colors, Layout, Shapes } from '@/constants/theme';
 import { useDatabase } from '@/contexts/database-context';
 import { useThemeMode } from '@/contexts/theme-context';
@@ -36,7 +37,7 @@ import { useChecklist } from '@/hooks/use-checklist';
 import { useReducedMotion } from '@/hooks/use-reduced-motion';
 import { useResponsiveLayout } from '@/hooks/use-responsive-layout';
 import { deleteChecklist, getChecklistWithItems } from '@/repositories/checklist-repository';
-import { createItem, deleteItem, setItemDone, updateItem } from '@/repositories/item-repository';
+import { createItem, deleteItem, restoreItem, setItemDone, updateItem } from '@/repositories/item-repository';
 import { DEFAULT_TASK_PRIORITY, type ChecklistItem, type TaskPriority } from '@/types/checklist';
 import { formatCurrency } from '@/utils/format';
 import { buildChecklistShareText } from '@/utils/share-checklist';
@@ -86,6 +87,7 @@ export default function ChecklistDetailsScreen(): JSX.Element {
   const [savingTask, setSavingTask] = useState(false);
   const [quickAddText, setQuickAddText] = useState('');
   const [listMenuVisible, setListMenuVisible] = useState(false);
+  const [deletedItem, setDeletedItem] = useState<ChecklistItem | null>(null);
   const [menuItem, setMenuItem] = useState<ChecklistItem | null>(null);
 
   const itemsOrderRef = useRef(itemsOrder);
@@ -192,45 +194,36 @@ export default function ChecklistDetailsScreen(): JSX.Element {
   );
 
   const handleDeleteItem = useCallback(
-    (itemId: number) => {
+    async (itemId: number) => {
       const item = itemsOrderRef.current.find((entry) => entry.id === itemId);
       if (!item) {
         return;
       }
 
-      Alert.alert('Remover tarefa', `Deseja remover "${item.title}"?`, [
-        { text: 'Cancelar', style: 'cancel' },
-        {
-          text: 'Remover',
-          style: 'destructive',
-          onPress: async () => {
-            try {
-              await deleteItem(db, itemId);
-              await refresh();
-            } catch (err) {
-              Alert.alert('Erro', 'Não foi possível remover a tarefa.');
-              console.error(err);
-            }
-          },
-        },
-      ]);
-    },
-    [db, refresh],
-  );
-
-  const handleSwipeDeleteItem = useCallback(
-    async (itemId: number) => {
       try {
         await deleteItem(db, itemId);
         delete swipeableRefs.current[itemId];
+        setDeletedItem(item);
         await refresh();
       } catch (err) {
-        Alert.alert('Erro', 'Não foi possível remover a tarefa.');
+        Alert.alert('Erro', 'Não foi possível remover. Tente novamente.');
         console.error(err);
       }
     },
     [db, refresh],
   );
+
+  const handleUndoDelete = async (item: ChecklistItem) => {
+    setDeletedItem(null);
+    try {
+      await restoreItem(db, item);
+      await refresh();
+    } catch (err) {
+      setDeletedItem(item);
+      Alert.alert('Erro', 'Não foi possível desfazer. Tente novamente.');
+      console.error(err);
+    }
+  };
 
   const closeOtherSwipeables = useCallback((activeItemId: number) => {
     Object.entries(swipeableRefs.current).forEach(([itemId, ref]) => {
@@ -365,7 +358,7 @@ export default function ChecklistDetailsScreen(): JSX.Element {
         accentColor={accentColor}
         onToggle={handleToggleItem}
         onOpenMenu={openItemMenu}
-        onSwipeDelete={handleSwipeDeleteItem}
+        onSwipeDelete={handleDeleteItem}
         swipeEnabled
         onSwipeableWillOpen={closeOtherSwipeables}
         onSwipeableRef={handleSwipeableRef}
@@ -375,7 +368,7 @@ export default function ChecklistDetailsScreen(): JSX.Element {
     [
       accentColor,
       closeOtherSwipeables,
-      handleSwipeDeleteItem,
+      handleDeleteItem,
       handleSwipeableRef,
       handleToggleItem,
       isShoppingMode,
@@ -550,6 +543,15 @@ export default function ChecklistDetailsScreen(): JSX.Element {
             }, SCROLL_TO_ADDED_DELAY_MS);
           }}
         />
+        {deletedItem ? (
+          <Snackbar
+            key={deletedItem.id}
+            message={`Removido: ${deletedItem.title}`}
+            actionLabel="Desfazer"
+            onAction={() => void handleUndoDelete(deletedItem)}
+            onDismiss={() => setDeletedItem(null)}
+          />
+        ) : null}
         <QuickAddBar
           value={quickAddText}
           onChangeText={setQuickAddText}
@@ -592,7 +594,7 @@ export default function ChecklistDetailsScreen(): JSX.Element {
                   label: 'Remover',
                   icon: 'trash-outline',
                   destructive: true,
-                  onPress: () => handleDeleteItem(menuItem.id),
+                  onPress: () => void handleDeleteItem(menuItem.id),
                 },
               ]
             : []

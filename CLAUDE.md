@@ -38,7 +38,7 @@ Para mudar o schema, atualize `MIGRATIONS` (instalação nova), adicione um pass
 - Visual Material 3 responsivo, com tema escuro na primeira instalação. Obtenha cores por `Colors[resolved]`, com `resolved` de `useThemeMode()`; não use hex solto em estilos.
 - Use `Shapes` e `Layout` de `constants/theme.ts` e `useResponsiveLayout()` para raios, larguras, gutters e telas estreitas ou com fonte ampliada. As cores das checklists ficam em `constants/checklist-colors.ts`.
 - Áreas de toque de pelo menos 48 px, rótulos de acessibilidade e `useReducedMotion()` em animações novas. Prioridade e estado não podem depender só de cor.
-- Use FlatList em listas longas e confirme ações destrutivas acionadas por botão.
+- Use FlatList em listas longas e confirme ações destrutivas acionadas por botão. Remover um item não confirma: oferece desfazer com `Snackbar`.
 
 ### Comandos e verificação
 

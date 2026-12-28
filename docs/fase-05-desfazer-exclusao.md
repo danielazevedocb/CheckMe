@@ -6,7 +6,7 @@ Deslizar um item o apaga na hora, sem confirmação.
 
 ## Objetivos
 
-- Mostrar "Item removido" com a ação "Desfazer" por alguns segundos.
+- Mostrar "Removido: nome do item" com a ação "Desfazer" por alguns segundos.
 - Restaurar o item com todos os dados e na mesma posição.
 
 ## Decisões
@@ -23,6 +23,6 @@ Deslizar um item o apaga na hora, sem confirmação.
 
 ## Critérios de pronto
 
-- [ ] Desfazer recupera todos os campos, inclusive conclusão e posição.
-- [ ] Excluir dois itens seguidos permite desfazer o último.
-- [ ] O aviso não cobre o campo de adicionar nem é cortado com fonte grande.
+- [x] Desfazer recupera todos os campos, inclusive conclusão e posição.
+- [x] Excluir dois itens seguidos permite desfazer o último.
+- [x] O aviso não cobre o campo de adicionar nem é cortado com fonte grande.

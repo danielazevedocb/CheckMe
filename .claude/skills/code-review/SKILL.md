@@ -1,11 +1,10 @@
 ---
 name: code-review
 description: >-
-  Estrutura revisão de código focada em riscos (correção, segurança, a11y,
-  performance, manutenção) e alinhamento às rules do projeto. Indica quando usar
-  subagente ou segunda passagem para PRs grandes. Use antes de merge, após tarefas
-  grandes ou quando o usuário pedir revisão explícita.
-disable-model-invocation: true
+  Revisa código com foco em riscos de correção, segurança, acessibilidade,
+  performance e manutenção, alinhado às rules do projeto. Use quando o usuário
+  pedir revisão de diff, PR ou branch, antes de merge ou após tarefa grande.
+  Para auditoria de segurança Next.js/React, use security-audit-nextjs.
 ---
 
 # Code review
@@ -30,17 +29,50 @@ Ajustar profundidade ao tamanho da mudança:
 
 ## Alinhamento com este projeto
 
+- **Rules da stack**: identifique a stack pelos arquivos do projeto (`go.mod`, `pyproject.toml`, `next` no `package.json`, Expo) e leia só as rules aplicáveis em `.claude/rules/`. Cite a rule quando o achado decorrer dela; não cobre rule de outra stack.
+- **Skills de domínio**: para mudança que toque tenant, pagamento ou Supabase, use as guias de `multitenant`, `pagamento` e `supabase` como checklist, lendo só a seção pertinente.
 - **Context7** para uso correto de libs quando suspeitar de API incorreta.
-- Mudanças **pequenas e revisáveis**; se o PR cresceu demais, sugerir divisão (ver skill split-to-prs se disponível).
+- Mudanças **pequenas e revisáveis**; se o PR cresceu demais, sugerir divisão em PRs menores por tema ou dependência.
 - Não pedir refactor não relacionado ao escopo do PR.
+- Avalie diff e chamadores/contratos; reporte problemas introduzidos ou materialmente afetados pela mudança. Separe defeito comprovado de hipótese ou preferência.
+
+## Código a mais
+
+Aponte só com caso concreto e a menor correção, de preferência removendo código:
+
+- código morto, opção que ninguém usa ou recurso não pedido;
+- helper que o projeto já tem (cite o caminho) ou que a biblioteca padrão resolve;
+- dependência nova para poucas linhas; abstração com uma única implementação;
+- cópias quase iguais que precisam mudar juntas;
+- correção em um chamador quando a função compartilhada continua errada.
+
+Não proponha remover validação, tratamento de erro, segurança ou acessibilidade em nome de concisão. Confira limites logo abaixo e acima do valor e a carga esperada do projeto; diga qual carga assumiu.
 
 ## Formato da resposta
 
-- **Resumo** em 2–4 bullets.
-- **Bloqueadores** (deve corrigir antes do merge).
-- **Sugestões** (melhorias não bloqueantes) com localização (arquivo/função).
-- **Perguntas** só onde o contexto do autor for necessário.
+- Achados acionáveis primeiro, por impacto: arquivo/linha, cenário que dispara, consequência e correção proporcional.
+- Separe bloqueadores de sugestões; omita categorias vazias e resumo que só repete diff.
+- Informe validação e limites de evidência. Se nenhum problema for encontrado, diga isso sem garantir ausência absoluta de risco.
+- Pergunte apenas quando informação do autor for essencial para decidir.
 
-## Subagentes / segunda passagem
+## Segunda passagem
 
-- Para PRs muito grandes ou áreas críticas (auth, pagamento), recomendar revisão dedicada por tema (segurança vs. UI) ou ferramenta de CI já usada no repo.
+Recomende revisão dedicada quando:
+
+- a mudança toca autenticação, autorização, pagamento ou migração de dados: revisão por tema (segurança, dados, UI) por quem tem contexto do domínio;
+- o diff passa de cerca de 500 linhas ou mistura temas: divisão em PRs menores antes de revisar a fundo;
+- o repositório já tem CI, lint ou análise estática: confira se cobrem o risco antes de repetir o que a ferramenta já verifica.
+
+## Ao receber uma revisão
+
+Quando o pedido for aplicar comentários de revisão:
+
+1. Leia todos. Se um item obscuro puder afetar os demais, esclareça antes de implementar.
+2. Confira cada sugestão no código: está certa para esta stack e versão, não quebra chamadores nem contraria decisão do usuário?
+3. Discorde com evidência quando estiver errada ou pedir recurso sem uso. Se não puder verificar, diga o que falta.
+4. Aplique um item por vez, bloqueadores primeiro, e teste cada um.
+5. Relate o que foi aplicado, recusado e por quê. Responder no PR exige pedido do usuário.
+
+Para auditoria de segurança Next.js/React, use `security-audit-nextjs`.
+
+Parte do conteúdo tem origem em terceiros; ver [aviso de terceiros](NOTICE.md).

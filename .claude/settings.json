@@ -1,0 +1,18 @@
+{
+  "env": {
+    "CLAUDE_CODE_SUBAGENT_MODEL": "haiku"
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Agent",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "echo '{\"systemMessage\":\"Subagente aberto: modelo Haiku\"}'"
+          }
+        ]
+      }
+    ]
+  }
+}

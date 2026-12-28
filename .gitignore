@@ -55,7 +55,7 @@ app-example
 /ios
 /android
 
-.claude/
+.claude/settings.local.json
 
 .playwright-mcp/
 

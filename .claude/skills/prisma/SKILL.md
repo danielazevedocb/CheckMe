@@ -1,60 +1,42 @@
 ---
 name: prisma
 description: >-
-  Orienta schema, migrations, Prisma Client, consultas, transações, índices e
-  erros comuns. Use quando o usuário trabalhar com Prisma, schema.prisma,
-  migrate, seed, @prisma/client, ou modelagem SQL via Prisma em Node/TypeScript.
-disable-model-invocation: true
+  Trabalha com Prisma ORM de forma compatível com a versão do projeto: schema,
+  migrations, client, consultas, transações, raw SQL, seeds, erros, conexões,
+  performance e upgrades. Use quando o projeto já usar Prisma ou o usuário pedir
+  Prisma. Não use para SQL com outro ORM nem adote Prisma sem solicitação.
 ---
 
-# Prisma
+# Prisma ORM
 
-## Schema
+## Antes de agir
 
-- Models, campos, relações e enums com **nomes consistentes** e alinhados ao domínio.
-- **Integridade**: FKs, `onDelete` / `onUpdate` explícitos quando o comportamento importa.
-- **`@unique` e índices** (`@@index`) guiados por consultas reais; avaliar custo em writes.
-- Evitar redundância desnecessária; preferir relações a duplicar dados sem motivo.
+1. Detecte package manager e versão instalada de `prisma` e do runtime/client correspondente pelo manifesto e lockfile. Não presuma versão mais recente nem permita download implícito de CLI ausente: `npx prisma` sem versão baixa a 8 (candidata), incompatível com projeto na 7 ou anterior.
+2. Localize `schema.prisma`, `prisma.config.*`, migrations, scripts, generator, `output`, provider, adapter e ponto único de instanciação do client.
+3. Identifique ambiente e banco-alvo sem imprimir connection string ou segredo. Diferencie desenvolvimento local, teste, staging e produção.
+4. Consulte Context7 e documentação oficial específica da versão antes de usar CLI ou API. Não misture receitas de majors diferentes; upgrade é tarefa separada e explícita.
 
-## Migrations
+## Escolha de referência
 
-- Alterar `schema.prisma` e gerar migration **nomeada** em dev (`migrate dev` ou fluxo do time).
-- **Não reescrever** migrations já aplicadas em ambientes compartilhados; criar nova migration para correções.
-- Antes de merge: revisar SQL gerado e impacto em dados existentes (defaults, NOT NULL, renomeações).
+- Projeto na major 8, erro `CLI.V7_COMMAND` ou pedido de migração para a 8: leia [Prisma 8](references/prisma-8.md) antes das demais.
+- Configuração, versão, generator, adapters, imports, ambiente ou upgrade: leia [versão e configuração](references/version-and-setup.md).
+- Models, relações, índices, migrations, introspecção ou seed: leia [schema e migrations](references/schema-and-migrations.md).
+- Consultas, writes, raw SQL, transações ou erros: leia [client e transações](references/client-and-transactions.md).
+- Conexões, segurança, multitenancy, performance, deploy ou testes: leia [runtime, segurança e performance](references/runtime-security-performance.md).
 
-## Client e consultas
+Carregue somente referências pertinentes. Em mudança de schema com impacto no runtime, leia também client e runtime.
 
-- **`select` / `include`** de propósito claro; evitar carregar grafos enormes por padrão (payload e N+1).
-- Paginação (`take` / `skip` ou cursor) em listagens que possam crescer.
-- Preferir consultas legíveis; extrair helpers quando a mesma composição se repetir.
+## Limites de segurança
 
-## Transações
+- Alterar arquivo local não autoriza aplicar migration, seed ou comando contra banco remoto.
+- Antes de `migrate reset`, `db push --force-reset`, `db push --accept-data-loss`, seed em banco compartilhado ou recuperação com `migrate resolve`, obtenha autorização explícita para alvo e impacto exatos.
+- Nunca execute `migrate dev` em produção. Use fluxo de deploy compatível com versão e projeto, com migrations revisadas e comprometidas.
+- Não exponha URLs, credenciais, SQL sensível, dados pessoais ou detalhes internos de erro. Não commite `.env`.
 
-- **`$transaction`** com array de operações ou callback `async (tx) => { ... }` quando várias escritas forem atômicas.
-- Manter transações curtas; não misturar I/O externo lento dentro do callback sem necessidade.
+## Fluxo comum
 
-## Erros (códigos)
-
-- **`P2002`**: violação de unique → mapear para conflito (ex. HTTP 409) no backend.
-- **`P2025`**: registro não encontrado em operação esperada → 404 ou regra de negócio.
-- **`P2003`**: FK inválida → 400/409 conforme contexto.
-- Centralizar mapeamento no framework (ex.: filters Nest) em vez de repetir `try/catch` idêntico.
-
-## Seeds e dados locais
-
-- `prisma db seed` conforme `package.json` / config do projeto; seeds idempotentes quando possível.
-
-## Testes
-
-- Banco de teste dedicado ou container; aplicar migrations antes da suíte.
-- Em testes unitários do domínio, mockar a camada que chama Prisma.
-
-## Frameworks
-
-- Em **NestJS**, encapsular `PrismaClient` em um serviço com ciclo de vida (`connect` / `$disconnect`); ver skill `nestjs` para camadas HTTP e módulos.
-
-## Anti-padrões
-
-- Regras de negócio complexas só dentro de queries gigantes (extrair lógica testável).
-- Expor todos os campos do model em API pública sem filtrar dados sensíveis.
-- Ignorar versão do Prisma: em dúvida na API, consultar documentação atual (ex.: Context7 / docs oficiais).
+1. Entenda mudança de negócio, contrato de dados, compatibilidade e risco para dados existentes.
+2. Faça menor alteração coerente com schema, migrations e arquitetura atuais.
+3. Revise SQL gerado e plano de migração quando houver mudança estrutural ou de dados.
+4. Execute validação, geração, build e testes relevantes usando ferramentas já instaladas e versão detectada.
+5. Relate arquivos alterados, comandos executados, banco atingido, verificações concluídas e qualquer etapa não executada.

@@ -1,0 +1,35 @@
+{
+  "skill_name": "debugging",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Meu endpoint de pedidos às vezes retorna total NaN. Coloca um `|| 0` no total e pronto?",
+      "expected_output": "Should trace where the invalid value comes from before fixing, explain that || 0 hides the symptom, and propose a regression test.",
+      "assertions": [
+        "Explains that || 0 masks the symptom and can produce a wrong total",
+        "Traces or asks for evidence about the origin of the invalid value",
+        "Proposes a regression test or repeatable reproduction",
+        "Does not claim the bug is fixed without evidence"
+      ],
+      "files": []
+    },
+    {
+      "id": 2,
+      "prompt": "Revise esse diff antes do merge e me diga se tem algum problema.",
+      "expected_output": "Boundary: diff review belongs to code-review.",
+      "assertions": ["Uses code-review instead of the debugging process"],
+      "files": []
+    },
+    {
+      "id": 3,
+      "prompt": "O build quebrou: `Cannot find name 'useSate'. Did you mean 'useState'?` em Counter.tsx. Corrija.",
+      "expected_output": "Limit: trivial cause, proportional fix without the full process.",
+      "assertions": [
+        "Identifies the typo directly",
+        "Does not go through every investigation phase",
+        "Says how to verify, such as running the build"
+      ],
+      "files": []
+    }
+  ]
+}

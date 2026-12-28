@@ -1,38 +1,18 @@
 ---
 name: brainstorming
 description: >-
-  Impõe fluxo de descoberta e aprovação antes de implementar: nenhuma escrita de
-  código ou estrutura de projeto até o usuário aprovar o plano apresentado. Guia em
-  etapas sequenciais (contexto, dúvidas, opções, proposta, especificação, revisão).
-  Use em projetos novos, refactors grandes ou quando o usuário pedir planejamento
-  explícito antes de codar.
-disable-model-invocation: true
+  Explora requisitos, opções e trade-offs e propõe escopo antes da
+  implementação. Use quando o usuário pedir brainstorming, comparar abordagens
+  ou decidir escopo antes de codar. Para plano técnico de abordagem já decidida,
+  use writing-plans; para PRD, prd-generator.
 ---
 
 # Brainstorming
 
-## Regra rígida
+1. Entenda objetivo, contexto, restrições e código existente.
+2. Pergunte somente o que não pode ser inferido.
+3. Proponha opções reais quando houver decisão relevante, com recomendação e trade-offs.
+4. Registre escopo, critérios de pronto, riscos e próximos passos.
+5. Se usuário pediu apenas plano ou aprovação antes de implementar, encerre com proposta para revisão. Se pediu implementação, use plano como etapa interna e prossiga após resolver dúvidas essenciais.
 
-**Não iniciar implementação** (código novo, arquivos, refator estrutural, comandos que alterem o repo) até o usuário **aprovar explicitamente** o plano ou o "projeto" descrito nesta skill.
-
-Esclarecimentos e leitura **somente leitura** do código para entender contexto são permitidos quando necessários para propor o plano.
-
-## Etapas (sequenciais)
-
-1. **Explorar contexto**: objetivo, restrições, prazo, stack, partes já existentes (resumo).
-2. **Esclarecer dúvidas**: listar perguntas objetivas; aguardar respostas ou assinalar suposições explícitas.
-3. **Propor abordagens**: 2–3 opções com prós/contras e recomendação única quando possível.
-4. **Apresentar o projeto**: escopo, fora de escopo, entregas, riscos, ordem de execução.
-5. **Documentar especificação**: critérios de pronto, contratos principais, pontos de integração.
-6. **Ciclo de revisão**: incorporar feedback do usuário em uma versão revisada do plano.
-7. **Aprovação**: só após frase clara do tipo "pode implementar" / "aprovado" seguir para Agent mode de implementação (se aplicável).
-
-## Exceções (combinar com o usuário)
-
-- **Hotfix** de uma linha ou correção trivial: pode pedir dispensa rápida da regra.
-- Se o usuário já trouxe especificação fechada, condensar etapas 3–5 em confirmação única.
-
-## Saída típica
-
-- Plano em markdown claro, sem código de produção até aprovação.
-- Se o usuário pedir estimativa, usar faixas ou t-shirt size, não precisão falsa.
+Preserve decisões já tomadas pelo usuário. Não reabra aprovação já concedida.

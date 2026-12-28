@@ -21,6 +21,6 @@
 
 ## Critérios de pronto
 
-- [ ] Texto correto para listas de mercado e do dia a dia.
-- [ ] Lista vazia não oferece a ação.
-- [ ] Cancelar o envio não mostra erro.
+- [x] Texto correto para listas de mercado e do dia a dia.
+- [x] Lista vazia não oferece a ação.
+- [x] Cancelar o envio não mostra erro.

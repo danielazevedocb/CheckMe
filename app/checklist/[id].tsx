@@ -13,6 +13,7 @@ import {
   Modal,
   Pressable,
   ScrollView,
+  Share,
   StyleSheet,
   View,
 } from 'react-native';
@@ -34,10 +35,11 @@ import { useThemeMode } from '@/contexts/theme-context';
 import { useChecklist } from '@/hooks/use-checklist';
 import { useReducedMotion } from '@/hooks/use-reduced-motion';
 import { useResponsiveLayout } from '@/hooks/use-responsive-layout';
-import { deleteChecklist } from '@/repositories/checklist-repository';
+import { deleteChecklist, getChecklistWithItems } from '@/repositories/checklist-repository';
 import { createItem, deleteItem, setItemDone, updateItem } from '@/repositories/item-repository';
 import { DEFAULT_TASK_PRIORITY, type ChecklistItem, type TaskPriority } from '@/types/checklist';
 import { formatCurrency } from '@/utils/format';
+import { buildChecklistShareText } from '@/utils/share-checklist';
 import { normalizeSearchText } from '@/utils/text';
 
 type PriorityFilter = 'ALL' | TaskPriority;
@@ -245,6 +247,19 @@ export default function ChecklistDetailsScreen(): JSX.Element {
     }
     delete swipeableRefs.current[itemId];
   }, []);
+
+  const handleShare = async () => {
+    try {
+      // Lê de novo sem filtro: a lista inteira é enviada, não só o que está na tela.
+      const fullChecklist = await getChecklistWithItems(db, checklistId);
+      if (fullChecklist) {
+        await Share.share({ message: buildChecklistShareText(fullChecklist) });
+      }
+    } catch (err) {
+      Alert.alert('Erro', 'Não foi possível compartilhar a lista.');
+      console.error(err);
+    }
+  };
 
   const handleDeleteChecklist = () => {
     if (!checklist) {
@@ -554,6 +569,9 @@ export default function ChecklistDetailsScreen(): JSX.Element {
             icon: 'pencil-outline',
             onPress: () => router.push(`/checklist/edit/${checklistId}`),
           },
+          ...(checklist.totalItems > 0
+            ? [{ label: 'Compartilhar', icon: 'share-social-outline' as const, onPress: () => void handleShare() }]
+            : []),
           { label: 'Remover lista', icon: 'trash-outline', destructive: true, onPress: handleDeleteChecklist },
         ]}
       />

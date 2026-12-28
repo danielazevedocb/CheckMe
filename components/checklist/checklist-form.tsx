@@ -1,3 +1,4 @@
+import { Ionicons } from '@expo/vector-icons';
 import { useCallback, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
@@ -8,6 +9,7 @@ import { CHECKLIST_ICON_OPTIONS } from '@/constants/checklist-icons';
 import { CHECKLIST_COLORS } from '@/constants/checklist-colors';
 import { Colors, Shapes } from '@/constants/theme';
 import { useThemeMode } from '@/contexts/theme-context';
+import { getReadableTextColor } from '@/utils/color';
 
 export interface ChecklistFormValues {
   title: string;
@@ -79,11 +81,15 @@ export function ChecklistForm({
                   styles.colorSwatch,
                   {
                     backgroundColor: option.value,
+                    borderColor: selected ? palette.text : palette.border,
                     borderWidth: selected ? 3 : 1,
                     opacity: pressed ? 0.85 : 1,
                   },
-                ]}
-              />
+                ]}>
+                {selected ? (
+                  <Ionicons name="checkmark" size={24} color={getReadableTextColor(option.value)} />
+                ) : null}
+              </Pressable>
             );
           })}
         </View>
@@ -101,14 +107,14 @@ export function ChecklistForm({
             style={[
               styles.iconOption,
               {
-                backgroundColor: icon === null ? palette.primary : palette.surface,
-                borderColor: icon === null ? palette.primary : palette.border,
+                backgroundColor: icon === null ? palette.primaryContainer : palette.surface,
+                borderColor: icon === null ? palette.primaryContainer : palette.border,
               },
             ]}>
             <Text
               style={[
                 styles.iconOptionLabel,
-                { color: icon === null ? palette.primaryForeground : palette.textMuted },
+                { color: icon === null ? palette.onPrimaryContainer : palette.textMuted },
               ]}>
               Nenhum
             </Text>
@@ -126,8 +132,8 @@ export function ChecklistForm({
                 style={[
                   styles.iconOption,
                   {
-                    backgroundColor: selected ? palette.primary : palette.surface,
-                    borderColor: selected ? palette.primary : palette.border,
+                    backgroundColor: selected ? palette.primaryContainer : palette.surface,
+                    borderColor: selected ? palette.primaryContainer : palette.border,
                   },
                 ]}>
                 <Text style={styles.iconEmoji}>{option.emoji}</Text>
@@ -158,7 +164,8 @@ const styles = StyleSheet.create({
     width: 48,
     height: 48,
     borderRadius: 24,
-    borderColor: 'rgba(15,23,42,0.2)',
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   iconGrid: {
     flexDirection: 'row',

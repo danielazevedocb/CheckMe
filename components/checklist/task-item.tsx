@@ -126,7 +126,7 @@ function TaskItemComponent({
   const iconName = completed ? 'checkmark-circle' : 'ellipse-outline';
   const accent = accentColor ?? palette.primary;
   const backgroundTint = blendWithSurface(accent, resolved === 'dark' ? 0.28 : 0.12);
-  const iconColor = completed ? palette.success : accent;
+  const iconColor = completed ? palette.success : palette.textMuted;
   const primaryTextColor =
     resolved === 'dark' ? getReadableTextColor(accent, palette.text, '#FFFFFF') : palette.text;
   const showActions = mode === 'list';

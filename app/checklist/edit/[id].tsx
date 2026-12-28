@@ -87,12 +87,7 @@ export default function EditChecklistScreen(): JSX.Element {
         await updateChecklistIcon(db, checklistId, values.icon);
       }
 
-      Alert.alert('Checklist atualizada', 'As alterações foram salvas.', [
-        {
-          text: 'OK',
-          onPress: () => router.back(),
-        },
-      ]);
+      router.back();
     } catch (err) {
       Alert.alert('Erro', 'Não foi possível salvar a checklist.');
       console.error(err);

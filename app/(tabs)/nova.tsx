@@ -28,10 +28,10 @@ export default function NovaChecklistScreen(): JSX.Element {
   const [saving, setSaving] = useState(false);
   const { data: lastPurchase } = useLastPurchase();
 
+  // O tipo vem do parâmetro da rota para acompanhar a escolha feita na tela inicial.
   const { type: typeParam } = useLocalSearchParams<{ type?: string }>();
-  const [checklistType, setChecklistType] = useState<ChecklistType>(
-    typeParam === 'shopping' ? 'shopping' : 'task',
-  );
+  const checklistType: ChecklistType = typeParam === 'shopping' ? 'shopping' : 'task';
+  const [formKey, setFormKey] = useState(0);
 
   const initialValues: ChecklistFormValues = {
     title: '',
@@ -49,10 +49,8 @@ export default function NovaChecklistScreen(): JSX.Element {
         icon: values.icon,
         type: checklistType,
       });
-      Alert.alert('Checklist criada', 'Quer abrir a lista agora?', [
-        { text: 'Depois', style: 'cancel' },
-        { text: 'Abrir', onPress: () => router.push(`/checklist/${checklistId}`) },
-      ]);
+      setFormKey((current) => current + 1);
+      router.push(`/checklist/${checklistId}`);
     } catch (error) {
       Alert.alert('Erro ao salvar', 'Não foi possível criar a checklist. Tente novamente.');
       console.error(error);
@@ -75,7 +73,7 @@ export default function NovaChecklistScreen(): JSX.Element {
             return (
               <Pressable
                 key={opt.type}
-                onPress={() => setChecklistType(opt.type)}
+                onPress={() => router.setParams({ type: opt.type })}
                 accessibilityRole="radio"
                 accessibilityState={{ selected }}
                 accessibilityLabel={opt.label}
@@ -83,20 +81,20 @@ export default function NovaChecklistScreen(): JSX.Element {
                   styles.typeCard,
                   isNarrow && styles.typeCardNarrow,
                   {
-                    backgroundColor: selected ? palette.primary : palette.surface,
+                    backgroundColor: selected ? palette.primaryContainer : palette.surface,
                     borderColor: selected ? palette.primary : palette.border,
                   },
                 ]}>
                 <Text style={styles.typeIcon}>{opt.icon}</Text>
                 <View style={isNarrow ? styles.typeTextNarrow : styles.typeText}>
-                  <Text style={[styles.typeLabel, { color: selected ? palette.primaryForeground : palette.text }]}>
+                  <Text style={[styles.typeLabel, { color: selected ? palette.onPrimaryContainer : palette.text }]}>
                     {opt.label}
                   </Text>
                   <Text
                     style={[
                       styles.typeDesc,
                       isNarrow && styles.typeDescNarrow,
-                      { color: selected ? palette.primaryForeground : palette.textMuted },
+                      { color: selected ? palette.onPrimaryContainer : palette.textMuted },
                     ]}>
                     {opt.description}
                   </Text>
@@ -110,13 +108,14 @@ export default function NovaChecklistScreen(): JSX.Element {
           <Button
             label="Repetir última compra"
             variant="secondary"
-            icon={<Ionicons name="repeat" size={18} color={palette.text} />}
+            icon={<Ionicons name="repeat" size={20} color={palette.primary} />}
             onPress={() => router.push('/checklist/repeat')}
             disabled={saving}
           />
         ) : null}
 
         <ChecklistForm
+          key={formKey}
           initialValues={initialValues}
           submitLabel="Criar checklist"
           onSubmit={handleSubmit}

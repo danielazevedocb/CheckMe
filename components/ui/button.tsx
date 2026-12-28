@@ -37,6 +37,7 @@ export function Button({
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel ?? label}
+      accessibilityState={{ disabled: isDisabled, busy: loading }}
       onPress={onPress}
       disabled={isDisabled}
       style={({ pressed }) => [
@@ -44,7 +45,7 @@ export function Button({
         {
           backgroundColor,
           borderColor,
-          opacity: isDisabled ? 0.38 : 1,
+          opacity: isDisabled ? 0.38 : pressed ? 0.85 : 1,
           transform: [{ scale: pressed && !isDisabled ? 0.98 : 1 }],
         },
         style,
@@ -68,9 +69,9 @@ function getStylesForVariant(
   switch (variant) {
     case 'secondary':
       return {
-        backgroundColor: palette.surfaceContainer,
-        textColor: palette.text,
-        borderColor: 'transparent',
+        backgroundColor: 'transparent',
+        textColor: palette.primary,
+        borderColor: palette.outline,
       };
     case 'ghost':
       return {
@@ -80,16 +81,16 @@ function getStylesForVariant(
       };
     case 'danger':
       return {
-        backgroundColor: palette.errorContainer,
-        textColor: palette.onErrorContainer,
-        borderColor: 'transparent',
+        backgroundColor: 'transparent',
+        textColor: palette.destructive,
+        borderColor: palette.destructive,
       };
     case 'primary':
     default:
       return {
         backgroundColor: palette.primary,
         textColor: palette.primaryForeground,
-        borderColor: palette.primary,
+        borderColor: 'transparent',
       };
   }
 }
@@ -97,21 +98,20 @@ function getStylesForVariant(
 const styles = StyleSheet.create({
   button: {
     minHeight: 48,
-    borderRadius: Shapes.full,
-    paddingHorizontal: 24,
+    borderRadius: Shapes.medium,
+    paddingHorizontal: 20,
     paddingVertical: 8,
     gap: 8,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    borderWidth: StyleSheet.hairlineWidth,
+    borderWidth: 1,
   },
   label: {
     flexShrink: 1,
     textAlign: 'center',
-    fontSize: 14,
-    lineHeight: 20,
-    fontWeight: '700',
-    letterSpacing: 0.1,
+    fontSize: 16,
+    lineHeight: 24,
+    fontWeight: '600',
   },
 });

@@ -10,7 +10,7 @@ App mobile offline-first para gerenciar várias checklists, em português do Bra
 
 - Stack: Expo SDK 56, React Native 0.85, React 19.2, Expo Router com typed routes, TypeScript strict, expo-sqlite, Reanimated 4. Gerenciador de pacotes: npm.
 - Tipos de checklist (`ChecklistType`): `task` ("Dia a dia"), com prioridade por tarefa, e `shopping` ("Mercado"), com quantidade, preço e total estimado/concluído.
-- Produto e princípios de UX: PRODUCT.md. PRD.md e TASKS.md descrevem a v2.0 e não cobrem o schema v6 nem o modo mercado; em divergência, o código prevalece.
+- Produto e princípios de UX: PRODUCT.md. Base visual e componentes: DESIGN.md. Melhorias planejadas por fase: docs/README.md. PRD.md e TASKS.md descrevem a v2.0 e não cobrem o schema v6 nem o modo mercado; em divergência, o código prevalece.
 
 ### Arquitetura
 

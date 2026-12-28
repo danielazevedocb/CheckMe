@@ -13,7 +13,6 @@ import {
   Pressable,
   ScrollView,
   StyleSheet,
-  Text,
   View,
 } from 'react-native';
 import type { SwipeableMethods } from 'react-native-gesture-handler/ReanimatedSwipeable';
@@ -23,8 +22,10 @@ import { ProgressBar } from '@/components/checklist/progress-bar';
 import { TaskForm, type TaskFormValues } from '@/components/checklist/task-form';
 import { TaskItem } from '@/components/checklist/task-item';
 import { ThemedText } from '@/components/themed-text';
+import { ActionSheet } from '@/components/ui/action-sheet';
 import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
+import { FilterChips } from '@/components/ui/filter-chips';
 import { SearchBar } from '@/components/ui/search-bar';
 import { Colors, Layout, Shapes } from '@/constants/theme';
 import { useDatabase } from '@/contexts/database-context';
@@ -64,7 +65,7 @@ export default function ChecklistDetailsScreen(): JSX.Element {
   const { resolved } = useThemeMode();
   const palette = Colors[resolved];
   const insets = useSafeAreaInsets();
-  const { gutter, contentWidth, isNarrow } = useResponsiveLayout();
+  const { gutter, contentWidth } = useResponsiveLayout();
 
   const [priorityFilter, setPriorityFilter] = useState<PriorityFilter>('ALL');
   const priorityOption = priorityFilter === 'ALL' ? undefined : priorityFilter;
@@ -76,6 +77,8 @@ export default function ChecklistDetailsScreen(): JSX.Element {
   const itemsOrder = useMemo(() => checklist?.items ?? [], [checklist?.items]);
   const [taskModal, setTaskModal] = useState<TaskModalState | null>(null);
   const [savingTask, setSavingTask] = useState(false);
+  const [listMenuVisible, setListMenuVisible] = useState(false);
+  const [menuItem, setMenuItem] = useState<ChecklistItem | null>(null);
 
   const itemsOrderRef = useRef(itemsOrder);
   const swipeableRefs = useRef<Record<number, SwipeableMethods | null>>({});
@@ -95,15 +98,15 @@ export default function ChecklistDetailsScreen(): JSX.Element {
       title: headerTitle,
       headerRight: () => (
         <Pressable
-          onPress={() => router.push(`/checklist/edit/${checklistId}`)}
+          onPress={() => setListMenuVisible(true)}
           accessibilityRole="button"
-          accessibilityLabel="Editar checklist"
+          accessibilityLabel="Opções da checklist"
           style={styles.headerAction}>
-          <ThemedText type="link">Editar</ThemedText>
+          <Ionicons name="ellipsis-vertical" size={22} color={palette.text} />
         </Pressable>
       ),
     });
-  }, [checklistId, headerTitle, navigation, router]);
+  }, [headerTitle, navigation, palette.text]);
 
   const isShoppingMode = checklist?.type === 'shopping';
 
@@ -222,10 +225,10 @@ export default function ChecklistDetailsScreen(): JSX.Element {
       return;
     }
 
-    Alert.alert('Remover checklist', 'Esta ação não pode ser desfeita.', [
+    Alert.alert(`Remover "${checklist.title}"?`, 'A lista e todos os seus itens serão apagados. Esta ação não pode ser desfeita.', [
       { text: 'Cancelar', style: 'cancel' },
       {
-        text: 'Remover',
+        text: 'Remover lista',
         style: 'destructive',
         onPress: async () => {
           try {
@@ -240,31 +243,9 @@ export default function ChecklistDetailsScreen(): JSX.Element {
     ]);
   };
 
-  const openEditItem = useCallback((itemId: number) => {
-    const item = itemsOrderRef.current.find((entry) => entry.id === itemId);
-    if (item) {
-      setTaskModal({ mode: 'edit', item });
-    }
+  const openItemMenu = useCallback((itemId: number) => {
+    setMenuItem(itemsOrderRef.current.find((entry) => entry.id === itemId) ?? null);
   }, []);
-
-  const openItemMenu = useCallback(
-    (itemId: number) => {
-      const item = itemsOrderRef.current.find((entry) => entry.id === itemId);
-      if (!item) return;
-
-      Alert.alert(
-        item.title,
-        undefined,
-        [
-          { text: 'Cancelar', style: 'cancel' },
-          { text: 'Remover', style: 'destructive', onPress: () => handleDeleteItem(itemId) },
-          { text: 'Editar', onPress: () => openEditItem(itemId) },
-        ],
-        { cancelable: true },
-      );
-    },
-    [handleDeleteItem, openEditItem],
-  );
 
   const handleTaskSubmit = useCallback(
     async (values: TaskFormValues) => {
@@ -409,34 +390,12 @@ export default function ChecklistDetailsScreen(): JSX.Element {
       ) : null}
 
       {!isShoppingMode ? (
-        <View style={styles.filterRow} accessibilityRole="tablist">
-        {PRIORITY_FILTERS.map((filter) => {
-          const selected = priorityFilter === filter.value;
-          return (
-            <Pressable
-              key={filter.value}
-              accessibilityRole="tab"
-              accessibilityState={{ selected }}
-              accessibilityLabel={filter.label}
-              onPress={() => setPriorityFilter(filter.value)}
-              style={[
-                styles.filterChip,
-                {
-                  backgroundColor: selected ? palette.primary : palette.surface,
-                  borderColor: selected ? palette.primary : palette.border,
-                },
-              ]}>
-              <Text
-                style={[
-                  styles.filterLabel,
-                  { color: selected ? palette.primaryForeground : palette.text },
-                ]}>
-                {filter.label}
-              </Text>
-            </Pressable>
-          );
-        })}
-        </View>
+        <FilterChips
+          options={PRIORITY_FILTERS}
+          value={priorityFilter}
+          onChange={setPriorityFilter}
+          accessibilityLabel="Filtrar por prioridade"
+        />
       ) : null}
 
     </View>
@@ -449,22 +408,6 @@ export default function ChecklistDetailsScreen(): JSX.Element {
         icon={<Ionicons name="add" size={18} color={palette.primaryForeground} />}
         onPress={() => setTaskModal({ mode: 'create' })}
       />
-      <View style={[styles.footerActions, isNarrow && styles.footerActionsNarrow]}>
-        <Button
-          label="Editar"
-          variant="secondary"
-          icon={<Ionicons name="pencil-outline" size={16} color={palette.text} />}
-          style={styles.footerActionBtn}
-          onPress={() => router.push(`/checklist/edit/${checklistId}`)}
-        />
-        <Button
-          label="Remover"
-          variant="danger"
-          icon={<Ionicons name="trash-outline" size={16} color={palette.onErrorContainer} />}
-          style={styles.footerActionBtn}
-          onPress={handleDeleteChecklist}
-        />
-      </View>
     </View>
   );
 
@@ -539,6 +482,43 @@ export default function ChecklistDetailsScreen(): JSX.Element {
           renderItem={renderItem}
         />
       </KeyboardAvoidingView>
+
+      <ActionSheet
+        visible={listMenuVisible}
+        title={checklist.title}
+        onClose={() => setListMenuVisible(false)}
+        actions={[
+          {
+            label: 'Editar lista',
+            icon: 'pencil-outline',
+            onPress: () => router.push(`/checklist/edit/${checklistId}`),
+          },
+          { label: 'Remover lista', icon: 'trash-outline', destructive: true, onPress: handleDeleteChecklist },
+        ]}
+      />
+
+      <ActionSheet
+        visible={menuItem !== null}
+        title={menuItem?.title ?? ''}
+        onClose={() => setMenuItem(null)}
+        actions={
+          menuItem
+            ? [
+                {
+                  label: 'Editar',
+                  icon: 'pencil-outline',
+                  onPress: () => setTaskModal({ mode: 'edit', item: menuItem }),
+                },
+                {
+                  label: 'Remover',
+                  icon: 'trash-outline',
+                  destructive: true,
+                  onPress: () => handleDeleteItem(menuItem.id),
+                },
+              ]
+            : []
+        }
+      />
 
       <Modal
         transparent
@@ -640,37 +620,15 @@ const styles = StyleSheet.create({
   totalLabel: {
     fontSize: 13,
   },
-  filterRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 8,
-  },
-  filterChip: {
-    paddingHorizontal: 14,
-    paddingVertical: 8,
-    borderRadius: 999,
-    borderWidth: StyleSheet.hairlineWidth,
-  },
-  filterLabel: {
-    fontSize: 14,
-    fontWeight: '600',
-  },
   footer: {
     gap: 10,
     marginTop: 8,
   },
-  footerActions: {
-    flexDirection: 'row',
-    gap: 10,
-  },
-  footerActionsNarrow: {
-    flexDirection: 'column',
-  },
-  footerActionBtn: {
-    flex: 1,
-  },
   headerAction: {
-    paddingHorizontal: 16,
+    width: 48,
+    height: 48,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   modalOverlay: {
     flex: 1,

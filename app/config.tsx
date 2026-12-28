@@ -2,6 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { Alert, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { BackupSection } from '@/components/settings/backup-section';
 import { ThemedText } from '@/components/themed-text';
 import { Button } from '@/components/ui/button';
 import { Colors, Layout, Shapes } from '@/constants/theme';
@@ -9,9 +10,9 @@ import { useThemeMode } from '@/contexts/theme-context';
 import { resetDatabase } from '@/lib/database';
 import { useResponsiveLayout } from '@/hooks/use-responsive-layout';
 
-const OPTIONS: { mode: 'light' | 'dark' | 'system'; title: string; description: string }[] = [
-  { mode: 'light', title: 'Claro', description: 'Mantém sempre no modo claro.' },
-  { mode: 'dark', title: 'Escuro', description: 'Mantém sempre no modo escuro.' },
+const OPTIONS: { mode: 'light' | 'dark' | 'system'; title: string; description?: string }[] = [
+  { mode: 'light', title: 'Claro' },
+  { mode: 'dark', title: 'Escuro' },
   { mode: 'system', title: 'Automático', description: 'Segue o tema do sistema.' },
 ];
 
@@ -23,19 +24,19 @@ export default function ConfigScreen(): JSX.Element {
 
   const handleResetDatabase = () => {
     Alert.alert(
-      'Resetar Banco de Dados',
-      'Tem certeza? Todas as checklists serão apagadas permanentemente. Esta ação não pode ser desfeita.',
+      'Apagar todas as listas?',
+      'Todas as listas e itens deste aparelho serão apagados. Esta ação não pode ser desfeita.',
       [
         { text: 'Cancelar', style: 'cancel' },
         {
-          text: 'Resetar',
+          text: 'Apagar tudo',
           style: 'destructive',
           onPress: async () => {
             try {
               await resetDatabase();
-              Alert.alert('Sucesso', 'Banco de dados resetado. O app será recarregado.');
+              Alert.alert('Listas apagadas', 'O CheckMe está vazio e pronto para usar.');
             } catch (error) {
-              Alert.alert('Erro', 'Não foi possível resetar o banco de dados.');
+              Alert.alert('Erro', 'Não foi possível apagar as listas. Tente novamente.');
               console.error(error);
             }
           },
@@ -49,12 +50,9 @@ export default function ConfigScreen(): JSX.Element {
       style={{ backgroundColor: palette.background }}
       contentContainerStyle={[styles.container, { paddingHorizontal: gutter, paddingBottom: insets.bottom + 32 }]}
       contentInsetAdjustmentBehavior="automatic"
-      accessibilityLabel="Configurações de aparência">
+      accessibilityLabel="Configurações">
       <View style={styles.content}>
-      <ThemedText type="title">Tema</ThemedText>
-      <ThemedText style={{ color: palette.textMuted }}>
-        Escolha como o CheckMe deve se adaptar às preferências de cor.
-      </ThemedText>
+      <ThemedText type="subtitle">Tema</ThemedText>
 
       <View style={styles.list}>
         {OPTIONS.map((option) => {
@@ -75,7 +73,9 @@ export default function ConfigScreen(): JSX.Element {
               accessibilityLabel={option.title}>
               <View style={styles.itemText}>
                 <ThemedText type="defaultSemiBold">{option.title}</ThemedText>
-                <ThemedText style={{ color: palette.textMuted }}>{option.description}</ThemedText>
+                {option.description ? (
+                  <ThemedText style={{ color: palette.textMuted }}>{option.description}</ThemedText>
+                ) : null}
               </View>
               {selected ? <Ionicons name="checkmark-circle" size={24} color={palette.primary} /> : null}
             </Pressable>
@@ -83,12 +83,14 @@ export default function ConfigScreen(): JSX.Element {
         })}
       </View>
 
+      <BackupSection />
+
       <View style={styles.dangerZone}>
-        <ThemedText type="defaultSemiBold">Zona de Perigo</ThemedText>
+        <ThemedText type="subtitle">Apagar dados</ThemedText>
         <ThemedText style={{ color: palette.textMuted, fontSize: 13 }}>
-          Ações aqui são permanentes e não podem ser desfeitas.
+          Faça um backup antes. Não é possível recuperar as listas apagadas.
         </ThemedText>
-        <Button label="Resetar Banco de Dados" variant="danger" onPress={handleResetDatabase} />
+        <Button label="Apagar todas as listas" variant="danger" onPress={handleResetDatabase} />
       </View>
       </View>
     </ScrollView>
@@ -108,15 +110,15 @@ const styles = StyleSheet.create({
     gap: 16,
   },
   list: {
-    marginTop: 16,
-    gap: 12,
+    gap: 8,
   },
   item: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    padding: 16,
-    minHeight: 72,
+    paddingHorizontal: 16,
+    paddingVertical: 8,
+    minHeight: 56,
     borderRadius: Shapes.medium,
     borderWidth: StyleSheet.hairlineWidth,
   },

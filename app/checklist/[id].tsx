@@ -34,6 +34,7 @@ import { useResponsiveLayout } from '@/hooks/use-responsive-layout';
 import { deleteChecklist } from '@/repositories/checklist-repository';
 import { createItem, deleteItem, setItemDone, updateItem } from '@/repositories/item-repository';
 import type { ChecklistItem, TaskPriority } from '@/types/checklist';
+import { formatCurrency } from '@/utils/format';
 import { normalizeSearchText } from '@/utils/text';
 
 type PriorityFilter = 'ALL' | TaskPriority;
@@ -386,7 +387,7 @@ export default function ChecklistDetailsScreen(): JSX.Element {
                     <View style={styles.totalRow}>
                       <ThemedText style={[styles.totalLabel, { color: palette.textMuted }]}>Total estimado</ThemedText>
                       <ThemedText type="defaultSemiBold" style={{ color: palette.text }}>
-                        R$ {grandTotal.toFixed(2)}
+                        {formatCurrency(grandTotal)}
                       </ThemedText>
                     </View>
                   ) : null}
@@ -394,7 +395,7 @@ export default function ChecklistDetailsScreen(): JSX.Element {
                     <View style={styles.totalRow}>
                       <ThemedText style={[styles.totalLabel, { color: palette.textMuted }]}>Total concluído</ThemedText>
                       <ThemedText type="defaultSemiBold" style={{ color: palette.success }}>
-                        R$ {completedTotal.toFixed(2)}
+                        {formatCurrency(completedTotal)}
                       </ThemedText>
                     </View>
                   ) : null}
@@ -457,7 +458,7 @@ export default function ChecklistDetailsScreen(): JSX.Element {
         <Button
           label="Remover"
           variant="danger"
-          icon={<Ionicons name="trash-outline" size={16} color={palette.primaryForeground} />}
+          icon={<Ionicons name="trash-outline" size={16} color={palette.onErrorContainer} />}
           style={styles.footerActionBtn}
           onPress={handleDeleteChecklist}
         />

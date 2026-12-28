@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
-import { memo, useCallback, useEffect, useRef } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { memo, useCallback, useEffect, useRef, useState } from 'react';
+import { Pressable, StyleSheet, Text, type TextLayoutLine, View } from 'react-native';
 import Swipeable, { type SwipeableMethods } from 'react-native-gesture-handler/ReanimatedSwipeable';
 import Animated, {
   cancelAnimation,
@@ -17,6 +17,7 @@ import { useThemeMode } from '@/contexts/theme-context';
 import { useResponsiveLayout } from '@/hooks/use-responsive-layout';
 import type { ChecklistItem, ChecklistMode, Task } from '@/types/checklist';
 import { blendWithSurface, getReadableTextColor } from '@/utils/color';
+import { formatCurrency } from '@/utils/format';
 
 export interface TaskItemProps {
   item: ChecklistItem | Task;
@@ -41,6 +42,8 @@ function isTaskCompleted(item: ChecklistItem | Task): boolean {
 }
 
 const STRIKE_ANIMATION_MS = 280;
+const STRIKE_HEIGHT = 1.5;
+const TITLE_MAX_LINES = 2;
 
 interface AnimatedTaskTitleProps {
   title: string;
@@ -56,6 +59,9 @@ function AnimatedTaskTitle({
   completedColor,
 }: AnimatedTaskTitleProps): JSX.Element {
   const strikeProgress = useSharedValue(completed ? 1 : 0);
+  const [lines, setLines] = useState<TextLayoutLine[]>([]);
+  // Sem medidas de linha (web), usa o tachado nativo do texto.
+  const showNativeStrike = completed && lines.length === 0;
 
   useEffect(() => {
     strikeProgress.value = withTiming(completed ? 1 : 0, { duration: STRIKE_ANIMATION_MS });
@@ -75,13 +81,28 @@ function AnimatedTaskTitle({
 
   return (
     <View style={styles.titleContainer}>
-      <Animated.Text style={[styles.title, titleAnimatedStyle]} numberOfLines={2}>
+      <Animated.Text
+        style={[styles.title, titleAnimatedStyle, showNativeStrike && styles.titleStruck]}
+        numberOfLines={TITLE_MAX_LINES}
+        onTextLayout={(event) => setLines(event.nativeEvent.lines.slice(0, TITLE_MAX_LINES))}>
         {title}
       </Animated.Text>
-      <Animated.View
-        pointerEvents="none"
-        style={[styles.strikeLine, { backgroundColor: completedColor }, lineAnimatedStyle]}
-      />
+      {lines.map((line, index) => (
+        <Animated.View
+          key={index}
+          pointerEvents="none"
+          style={[
+            styles.strikeLine,
+            {
+              backgroundColor: completedColor,
+              left: line.x,
+              top: line.y + (line.height - STRIKE_HEIGHT) / 2,
+              width: line.width,
+            },
+            lineAnimatedStyle,
+          ]}
+        />
+      ))}
     </View>
   );
 }
@@ -191,8 +212,8 @@ function TaskItemComponent({
               </Text>
               {price != null ? (
                 <Text style={[styles.shoppingPrice, { color: palette.textMuted }]}>
-                  {'R$ '}{price.toFixed(2)}
-                  {quantity > 1 ? ` = R$ ${(quantity * price).toFixed(2)}` : ''}
+                  {formatCurrency(price)}
+                  {quantity > 1 ? ` = ${formatCurrency(quantity * price)}` : ''}
                 </Text>
               ) : null}
             </View>
@@ -265,19 +286,17 @@ const styles = StyleSheet.create({
   },
   titleContainer: {
     flex: 1,
-    justifyContent: 'center',
   },
   title: {
     fontSize: 16,
     fontWeight: '600',
   },
+  titleStruck: {
+    textDecorationLine: 'line-through',
+  },
   strikeLine: {
     position: 'absolute',
-    left: 0,
-    right: 0,
-    top: '50%',
-    height: 1.5,
-    marginTop: -0.75,
+    height: STRIKE_HEIGHT,
     transformOrigin: 'left',
   },
   description: {

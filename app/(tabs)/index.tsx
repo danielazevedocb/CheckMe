@@ -179,6 +179,8 @@ export default function HomeScreen(): JSX.Element {
           data={data}
           keyExtractor={keyExtractor}
           renderItem={renderItem}
+          keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="on-drag"
           contentContainerStyle={[
             styles.listContent,
             { maxWidth: contentWidth, paddingHorizontal: gutter },

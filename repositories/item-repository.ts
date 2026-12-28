@@ -9,7 +9,7 @@ import {
 } from '@/types/checklist';
 
 const TASKS_ORDER_BY = `
-  done DESC,
+  done ASC,
   CASE priority
     WHEN 'HIGH' THEN 1
     WHEN 'MEDIUM' THEN 2

@@ -48,12 +48,17 @@ export function RepeatPurchaseForm({
     ),
   );
 
+  const orderedItems = useMemo(
+    () => [...purchase.items].sort((a, b) => Number(b.completed) - Number(a.completed)),
+    [purchase.items],
+  );
+
   const selectedItems = useMemo(
     () =>
-      purchase.items
+      orderedItems
         .filter((item) => choices[item.id]?.selected)
         .map((item) => ({ ...item, quantity: choices[item.id].quantity })),
-    [choices, purchase.items],
+    [choices, orderedItems],
   );
   const estimatedTotal = selectedItems.reduce((sum, item) => sum + item.quantity * (item.price ?? 0), 0);
 
@@ -102,7 +107,7 @@ export function RepeatPurchaseForm({
       <FlatList
         style={styles.flex}
         contentContainerStyle={[styles.content, { paddingHorizontal: gutter }]}
-        data={purchase.items}
+        data={orderedItems}
         extraData={choices}
         keyExtractor={(item) => item.id.toString()}
         renderItem={renderItem}

@@ -12,6 +12,7 @@ import {
   type ChecklistWithItems,
   type Task,
 } from '@/types/checklist';
+import { normalizeSearchText } from '@/utils/text';
 
 const SUMMARY_LIST_QUERY = `
   SELECT
@@ -25,7 +26,6 @@ const SUMMARY_LIST_QUERY = `
     SUM(CASE WHEN i.done = 1 THEN 1 ELSE 0 END) AS completed_items
   FROM checklists c
   LEFT JOIN checklist_items i ON i.checklist_id = c.id
-  WHERE c.title LIKE ?
   GROUP BY c.id
   ORDER BY c.created_at DESC
 `;
@@ -153,9 +153,12 @@ export async function listChecklists(
   status: ChecklistStatus,
   searchTerm?: string,
 ): Promise<ChecklistSummary[]> {
-  const search = `%${(searchTerm ?? '').trim()}%`;
-  const rows = await db.getAllAsync<SummaryRow>(SUMMARY_LIST_QUERY, [search]);
-  const summaries = rows.map(mapSummary);
+  const rows = await db.getAllAsync<SummaryRow>(SUMMARY_LIST_QUERY);
+  // O LIKE do SQLite diferencia acentos, então o título é filtrado aqui.
+  const search = normalizeSearchText(searchTerm ?? '');
+  const summaries = rows
+    .map(mapSummary)
+    .filter((summary) => normalizeSearchText(summary.title).includes(search));
 
   if (status === 'all') {
     return summaries;
